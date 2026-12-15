@@ -2,6 +2,8 @@
 
 **Can your coding agent catch a rule you missed?** [Play Lost in Handoff](https://lost-in-handoff.rustictulip16.chatgpt.site/?utm_source=github&utm_medium=referral&utm_campaign=decisions_7m&utm_content=profile_game). Six short cases, a score you can share and a side-by-side comparison. No install or sign-in. [Watch the 29-second example](proof/#watch-a-round).
 
+[中文 · TOML 实验](proof/hand-off-zh.md) · [العربية · اختبار استرجاع القرار](proof/hand-off-ar.md) · [English, français und Deutsch](proof/field-notes.md)
+
 One case came from a real bug. Switch wrote a valid setting that Skydiver missed. [See the offline reproduction and proposed fix](proof/Handoff-proof.md), [get the cases for your agent](proof/) or [discuss a case](https://github.com/MyTarfase/MyTarfase/issues/1).
 
 [**Try the decision brief**](https://tarfase-decision-kit.rustictulip16.chatgpt.site/?utm_source=github&utm_medium=referral&utm_campaign=decisions_7m&utm_content=profile_kit) · [See how Tarfase shares context](https://tarfase.com/coding-agent?utm_source=github&utm_medium=referral&utm_campaign=decisions_7m&utm_content=profile_intro) · [Read the docs](https://tarfase.com/docs?utm_source=github&utm_medium=referral&utm_campaign=decisions_7m&utm_content=profile_docs)
