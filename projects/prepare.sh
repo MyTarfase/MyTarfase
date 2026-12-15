@@ -16,6 +16,10 @@ git fetch -q --depth=1 "https://github.com/qbicorn/$repo.git" "$rev"
 git checkout -q -b refreshed "$rev"
 git apply --check "$src/update.patch"
 git apply "$src/update.patch"
+if [ "$repo" = skydiver ]; then
+  git apply --check "$base/../proof/Skydiver-handoff.patch"
+  git apply "$base/../proof/Skydiver-handoff.patch"
+fi
 cp "$src/cover.png" "$assets/social-preview.png"
 cp "$src/cover.png" "$assets/hero.png"
 if [ "$repo" = skydiver ]; then cp "$src/hero.jpg" "$assets/hero.jpg"; fi

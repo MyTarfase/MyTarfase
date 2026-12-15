@@ -24,7 +24,7 @@ The transcript is a synthetic example. These results concern configuration parsi
 | New tests added before source change | 10 | 2 |
 | New tests and corrected source | 12 | 0 |
 
-The two new tests exercise nested headers, lower-case authorization, comments, unrelated fields and servers, malformed types and syntax, and the disabled and explicit-key modes. The existing inline test remains in place. The scoped memory suite was tested. The full application suite was outside this check.
+The two new tests exercise nested headers, lower-case authorization, comments, unrelated fields and servers, malformed types and syntax, and the disabled and explicit-key modes. The existing inline test remains in place. A second check on macOS ran the combined [source updates](../projects/README.md) with Python 3.15.2. The full Python suite passed 575 tests with 13 skipped. This check covers Python code only. Windows behavior, the signed Mac application and live retrieval still require separate verification.
 
 ## Run locally
 

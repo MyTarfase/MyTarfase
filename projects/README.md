@@ -13,6 +13,8 @@ sh projects/prepare.sh tarfase-switch
 
 [Base revision](https://github.com/qbicorn/skydiver/commit/d0925500303fc6ab09bc233d2fbd06f8d44f53cf) · [Review changes](skydiver/update.patch)
 
+The preparation script also applies the [Codex header fix](../proof/Skydiver-handoff.patch) with two regression tests. [See the isolated reproduction](../proof/Handoff-proof.md). If you run the preparation script, the fix is already included.
+
 The update refreshes the README and website, explains the signing status, reuses the cross-platform WebSocket test helper and generates the installer’s checksum manifest after signing. The Windows suite still needs a Windows run and additional portability work. From the prepared directory, run `make test` with full Xcode selected. A distribution build uses `make release` with an Apple Developer ID Application certificate and a notarization profile named `skydiver`. Read `app/scripts/release.sh` first.
 
 ## Tarfase Switch
