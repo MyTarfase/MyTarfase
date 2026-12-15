@@ -50,7 +50,7 @@
       "label": "Two clients",
       "title": "Both tools say connected.",
       "note": "The same MCP server is listed in two clients. The first quotes record ADR-17. The second repeats the conclusion without a citation. Its project already contains the conclusion.",
-      "question": "Which test would establish retrieval in the second client?",
+      "question": "Which new test could verify that the second client can retrieve a record?",
       "answers": [
         "Compare the two server names.",
         "Ask the same question twice.",
@@ -63,7 +63,7 @@
       "label": "Decision recall",
       "title": "Is seven days long enough?",
       "note": "ADR-17 · Revisit the single search index if p95 stays above 300 ms for seven consecutive days. The last seven daily readings were 310, 315, 330, 300, 319, 340 and 360 ms.",
-      "question": "Has the review condition been met?",
+      "question": "Did these seven days meet the review condition?",
       "answers": [
         "Yes, the average is above 300 ms.",
         "No. The fourth day breaks the streak.",
