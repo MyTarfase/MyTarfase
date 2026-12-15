@@ -1,0 +1,767 @@
+diff --git a/README.md b/README.md
+index ae74bd0..5e3d588 100644
+--- a/README.md
++++ b/README.md
+@@ -1,8 +1,8 @@
+ <p align="center">
+-  <img src="docs/assets/hero.png" alt="Skydiver by Tarfase. You speak. It clicks. It remembers. The open-source OpenAI Skydive alternative with team memory: the lime Skydiver companion flies to the Add provider button in a dashboard and says: Your team decided: Clerk for auth. Adding it." width="100%">
++  <img src="docs/assets/hero.png" alt="Skydiver on macOS with the Memory tab open, showing the team's decision to use Clerk for authentication." width="100%">
+ </p>
+ 
+-<h1 align="center">Skydiver: the open-source OpenAI Skydive alternative that remembers</h1>
++<h1 align="center">Skydiver · Voice control for Mac with team memory</h1>
+ 
+ <p align="center">
+   <b>You speak. It clicks. It remembers.</b><br>
+@@ -24,14 +24,14 @@
+   <a href="https://tarfase.com"><img src="https://img.shields.io/badge/memory-Tarfase-c3f53c?labelColor=0a0a0a" alt="Team memory by Tarfase"></a>
+ </p>
+ 
+-OpenAI launched [Skydive](https://openai.com/index/meet-skydive) on December 14, 2026: you talk, and ChatGPT's desktop app uses your Mac. It needs a ChatGPT Pro or Business Premium plan, runs OpenAI models only, and at launch Pro users in the EU, UK and Switzerland cannot use it.
++Hold **Control + Space** and ask “What did we decide about authentication?” Skydiver can read the answer from [Tarfase](https://tarfase.com) and use that decision in your next task. Try **Dry-run** first to see the proposed actions before letting the app click.
+ 
+-**Skydiver does the same job in the open.** Hold <kbd>⌃</kbd> <kbd>Space</kbd>, say what you want, and a small lime companion flies to the right place on screen and does it. It runs with any model (OpenAI, Anthropic, Gemini, OpenRouter or a local one), with your ChatGPT plan through the Codex CLI, and anywhere macOS runs. And it remembers: connect [Tarfase](https://tarfase.com) once, and Skydiver follows your team's approved engineering decisions while it works, and reads them back when you ask out loud.
++Skydiver is an open-source alternative to OpenAI Skydive, built on [Freefall](https://github.com/walidboulanouar/freefall). Choose a supported API, local model or your ChatGPT plan through the Codex CLI.
+ 
+ ## Why Skydiver
+ 
+ - **It remembers your team.** Ask *"what did we decide about auth?"* and Skydiver answers from your team's approved decisions in [Tarfase](https://tarfase.com), with no model call. The decisions that match a task are added to its plan, so it clicks the way your team agreed. *"Remember that staging is on Fly"* saves a note on your Mac.
+-- **One line to install. Two steps to start.** One command (or a 35 MB DMG) with the brain inside: no Xcode, no Python. Setup is two screens: allow three switches, pick a brain, start.
++- **Two setup screens.** Review the required Mac permissions, then choose a model or the keyless demo.
+ - **No waiting on the animation.** An approved click fires at once while the companion flies to it; it no longer waits 0.6 to 1.2 s for the flight to land. Fast mode skips the flight entirely.
+ - **Smaller prompts, faster answers.** On busy screens Skydiver sends the 80 on-screen elements that best match what you asked for, instead of up to 150 in screen order. Element numbers never change, so actions stay exact.
+ - **Instant when it can be.** "Scroll down", "next tab", "zoom in" and "open Safari" skip the model: under a millisecond from words to dispatched action in our tests, no key, no network.
+@@ -40,21 +40,7 @@ OpenAI launched [Skydive](https://openai.com/index/meet-skydive) on December 14,
+ 
+ ## Install
+ 
+-**One line (recommended).** Paste this in Terminal:
+-
+-```bash
+-curl -fsSL https://qbicorn.github.io/skydiver/install.sh | sh
+-```
+-
+-It downloads the latest release, checks its SHA-256 against the release's `SHA256SUMS.txt`, copies Skydiver to Applications and opens it. A file fetched by `curl` is not flagged as a download, so macOS opens Skydiver without the "Apple cannot check it" warning. [Read the script](docs/install.sh) first if you like; it changes nothing else.
+-
+-**Or the DMG.** [Download Skydiver.dmg](https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg) and drag Skydiver into Applications. This build is open source but not yet notarized by Apple, so the first time macOS says *"Skydiver" can't be opened because Apple cannot check it for malicious software*. To open it once:
+-
+-- **macOS 14:** right-click Skydiver in Applications, choose **Open**, then **Open** again.
+-- **macOS 15 or later:** try to open it, then **System Settings › Privacy & Security › Open Anyway**.
+-- **Or in Terminal:** `xattr -dr com.apple.quarantine /Applications/Skydiver.app`
+-
+-macOS 14 or later on Apple silicon.
++**macOS 14 or later on Apple silicon.** The [v1.0.0 release](https://github.com/qbicorn/skydiver/releases/tag/v1.0.0) is ad hoc signed and lacks Apple notarization. A matching SHA-256 checksum confirms file integrity only. If macOS blocks launch, leave its protections enabled. Developers can [build from source](#build-from-source). For managed Macs, wait for a Developer ID signed and notarized build.
+ 
+ Then the two setup steps:
+ 
+@@ -288,7 +274,7 @@ make test                     # Python and Swift tests, offline
+ 
+ **Does Tarfase see my screen?** No. Skydiver only reads decisions from Tarfase. Screen and voice go only to the model you pick.
+ 
+-**Why does macOS say Apple cannot check Skydiver?** Apple shows that for any downloaded app that is not notarized, a check that needs a paid Apple Developer account. Install with the one-line command above, or open the DMG copy once as shown in [Install](#install). `make release` produces a notarized build when a Developer ID is available.
++**Why does macOS warn about this build?** Version 1.0.0 lacks Developer ID signing and Apple notarization. See [Install](#install).
+ 
+ **Will it take over my mouse?** Only in Drive mode, which you have to allow. Background acts in your apps while your pointer stays put. Esc twice stops everything.
+ 
+diff --git a/app/scripts/release.sh b/app/scripts/release.sh
+index 8a4ebbc..698be66 100755
+--- a/app/scripts/release.sh
++++ b/app/scripts/release.sh
+@@ -20,6 +20,9 @@
+ set -eu
+ cd "$(dirname "$0")/.."
+ PROFILE="${SKYDIVER_NOTARY_PROFILE:-skydiver}"
++if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode.app/Contents/Developer ]; then
++  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
++fi
+ 
+ fail() { printf 'release: %s\n' "$1" >&2; exit 1; }
+ 
+@@ -56,6 +59,7 @@ ditto -c -k --keepParent "$APP" "$ZIP"
+ notarize "$ZIP"
+ rm -f "$ZIP"
+ xcrun stapler staple "$APP"
++xcrun stapler validate "$APP"
+ 
+ scripts/dmg.sh
+ VERSION="$(plutil -extract CFBundleShortVersionString raw Resources/Skydiver-Info.plist)"
+@@ -68,5 +72,14 @@ echo "==> Gatekeeper check"
+ spctl --assess --type execute -vv "$APP"
+ spctl --assess --type open --context context:primary-signature -vv "$DMG"
+ xcrun stapler validate "$DMG"
+-( cd build && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256" )
+-echo "==> $DMG is signed, notarized and stapled. Upload it as Skydiver.dmg."
++# dmg.sh hashes the image before signing. Replace that stale hash and
++# produce both names expected by the download page and docs/install.sh.
++(
++  cd build
++  versioned="$(basename "$DMG")"
++  cp -f "$versioned" Skydiver.dmg
++  shasum -a 256 "$versioned" > "$versioned.sha256"
++  shasum -a 256 Skydiver.dmg "$versioned" > SHA256SUMS.txt
++  shasum -a 256 -c SHA256SUMS.txt
++)
++echo "==> Publish $DMG, build/Skydiver.dmg and build/SHA256SUMS.txt together."
+diff --git a/docs/404.html b/docs/404.html
+index 3bcd286..8c20b9c 100644
+--- a/docs/404.html
++++ b/docs/404.html
+@@ -32,7 +32,7 @@
+ <footer><div class="wrap foot">
+ <div><a class="brand" href="./"><img src="assets/icon.png" alt="" width="22" height="22"><span>Skydiver</span><em>by Tarfase</em></a>
+ <p>Open source (MIT). Built by <a href="https://tarfase.com">Tarfase</a>, the decision memory for AI coding teams.</p></div>
+-<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download the DMG</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases">Release notes</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
+ <div><b>Compare</b><a href="openai-skydive-alternative">OpenAI Skydive alternative</a><a href="skydiver-vs-openai-skydive">Skydiver vs OpenAI Skydive</a><a href="openai-skydive-alternative-eu">Skydive in the EU, UK, CH</a></div>
+ <div><b>Tarfase</b><a href="https://tarfase.com">Tarfase: decision memory</a><a href="https://github.com/qbicorn/tarfase-switch">Tarfase Switch</a><a href="https://qbicorn.github.io/">All Tarfase open source</a></div>
+ <div><b>Project</b><a href="https://github.com/qbicorn/skydiver">GitHub</a><a href="https://github.com/qbicorn/skydiver/releases">Releases</a><a href="https://github.com/qbicorn/skydiver/blob/main/SECURITY.md">Security</a><a href="llms.txt">llms.txt</a></div></div>
+diff --git a/docs/index.html b/docs/index.html
+index 1cbf5a7..fb5ca2e 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -21,7 +21,7 @@
+ <meta name="twitter:image" content="https://qbicorn.github.io/skydiver/assets/social-preview.png">
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Tarfase Skydiver", "alternateName": ["Skydiver", "Skydiver by Tarfase"], "url": "https://qbicorn.github.io/skydiver/", "publisher": {"@type": "Organization", "name": "Tarfase", "url": "https://tarfase.com", "sameAs": ["https://github.com/qbicorn"]}}</script>
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Skydiver", "alternateName": "Tarfase Skydiver", "description": "Open-source voice and screen agent for macOS: you speak, it clicks, and it remembers your team's decisions from Tarfase. An OpenAI Skydive alternative that works with any model or your ChatGPT plan.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later", "softwareVersion": "1.0.0", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg", "codeRepository": "https://github.com/qbicorn/skydiver", "url": "https://qbicorn.github.io/skydiver/", "sameAs": ["https://github.com/qbicorn/skydiver"], "image": "https://qbicorn.github.io/skydiver/assets/social-preview.png", "screenshot": ["https://qbicorn.github.io/skydiver/assets/screens/popover-memory.png", "https://qbicorn.github.io/skydiver/assets/screens/onboarding-start.png"], "author": {"@type": "Organization", "name": "Tarfase", "url": "https://tarfase.com", "sameAs": ["https://github.com/qbicorn"]}, "publisher": {"@type": "Organization", "name": "Tarfase", "url": "https://tarfase.com", "sameAs": ["https://github.com/qbicorn"]}}</script>
+-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Skydiver?", "acceptedAnswer": {"@type": "Answer", "text": "Skydiver is an open-source voice and screen agent for macOS by Tarfase. You hold Control-Space, say what you want, and it clicks and types for you in your apps. It works with any model or your ChatGPT plan, and it remembers your team's approved decisions from Tarfase."}}, {"@type": "Question", "name": "Is Skydiver an alternative to OpenAI Skydive?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It does the same job, talk and it uses your Mac, but it is open source (MIT), works with any model, needs no ChatGPT Pro plan and works in the EU, UK and Switzerland."}}, {"@type": "Question", "name": "Is Skydiver free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The app is free and MIT-licensed. You pay your model provider, use your ChatGPT plan through the Codex CLI, or run a local model for free."}}, {"@type": "Question", "name": "What does team memory do?", "acceptedAnswer": {"@type": "Answer", "text": "Connect Tarfase once with tarfase connect. Then ask out loud, for example 'what did we decide about auth?', and Skydiver answers from your team's approved decisions. Decisions that match a task are added to its plan."}}, {"@type": "Question", "name": "Does Tarfase see my screen?", "acceptedAnswer": {"@type": "Answer", "text": "No. Skydiver only reads decisions from Tarfase. Your screen and voice go only to the model you pick."}}, {"@type": "Question", "name": "Do I need Xcode or Python?", "acceptedAnswer": {"@type": "Answer", "text": "No. The one-line installer and the DMG include the app and its brain. Setup is two steps."}}, {"@type": "Question", "name": "Why does macOS say Apple cannot check Skydiver for malicious software?", "acceptedAnswer": {"@type": "Answer", "text": "Apple shows that for downloaded apps that are not notarized. Install with the one-line Terminal command, which checks the SHA-256 and opens Skydiver without the warning, or open the DMG copy once: right-click, Open on macOS 14; System Settings, Privacy & Security, Open Anyway on macOS 15 or later."}}, {"@type": "Question", "name": "Windows or Linux?", "acceptedAnswer": {"@type": "Answer", "text": "Not yet. Skydiver runs on macOS 14 or later. An experimental Windows command line exists for contributors."}}]}</script>
++<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Skydiver?", "acceptedAnswer": {"@type": "Answer", "text": "Skydiver is an open-source voice and screen agent for macOS by Tarfase. You hold Control-Space, say what you want, and it clicks and types for you in your apps. It works with any model or your ChatGPT plan, and it remembers your team's approved decisions from Tarfase."}}, {"@type": "Question", "name": "Is Skydiver an alternative to OpenAI Skydive?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It does the same job, talk and it uses your Mac, but it is open source (MIT), works with any model, needs no ChatGPT Pro plan and works in the EU, UK and Switzerland."}}, {"@type": "Question", "name": "Is Skydiver free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The app is free and MIT-licensed. You pay your model provider, use your ChatGPT plan through the Codex CLI, or run a local model for free."}}, {"@type": "Question", "name": "What does team memory do?", "acceptedAnswer": {"@type": "Answer", "text": "Connect Tarfase once with tarfase connect. Then ask out loud, for example 'what did we decide about auth?', and Skydiver answers from your team's approved decisions. Decisions that match a task are added to its plan."}}, {"@type": "Question", "name": "Does Tarfase see my screen?", "acceptedAnswer": {"@type": "Answer", "text": "No. Skydiver only reads decisions from Tarfase. Your screen and voice go only to the model you pick."}}, {"@type": "Question", "name": "Do I need Xcode or Python?", "acceptedAnswer": {"@type": "Answer", "text": "The DMG includes the app and its runtime. Building from source needs developer tools."}}, {"@type": "Question", "name": "Why does macOS warn about Skydiver?", "acceptedAnswer": {"@type": "Answer", "text": "Version 1.0.0 lacks Developer ID signing and notarization. Keep macOS protections enabled."}}, {"@type": "Question", "name": "Windows or Linux?", "acceptedAnswer": {"@type": "Answer", "text": "Not yet. Skydiver runs on macOS 14 or later. An experimental Windows command line exists for contributors."}}]}</script>
+ </head>
+ <body>
+ <header class="nav"><div class="wrap navin">
+@@ -34,13 +34,12 @@
+ <p class="eyebrow">Tarfase Skydiver · Open source · macOS · MIT</p>
+ <h1>The open-source OpenAI Skydive alternative that <span class="lime-t">remembers</span>.</h1>
+ <p class="lede">You speak. It clicks. It remembers. Tarfase Skydiver is a voice and screen agent for your Mac that works with any model, or your ChatGPT plan, and knows what your team already decided.</p>
+-<div class="install"><span class="prompt">$</span><code class="cmd">curl -fsSL https://qbicorn.github.io/skydiver/install.sh | sh</code></div>
+-<div class="cta"><a class="btn lime" href="install">Install for Mac</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download DMG</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver">Star on GitHub</a></div>
+-<p class="note">Paste the line in Terminal: it checks the SHA-256 and opens Skydiver, no Gatekeeper warning. macOS 14+, Apple silicon. Free and open source (MIT).</p>
+-<img class="shot hero-img" src="assets/hero.jpg" alt="Skydiver: the lime companion flies to the Add provider button in a dashboard and says: Your team decided: Clerk for auth. Adding it." width="1600" height="800">
++<div class="cta"><a class="btn lime" href="install">Mac setup</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<p class="note">macOS 14+, Apple silicon. Version 1.0.0 lacks Developer ID signing and Apple notarization.</p>
++<img class="shot hero-img" src="assets/hero.jpg" alt="Skydiver on macOS with the Memory tab open, showing the team's decision to use Clerk for authentication." width="1600" height="800">
+ </div></section>
+ 
+-<section class="wrap"><h2>Why Skydiver</h2><div class="grid"><div class="card"><h3>It remembers your team</h3><p>Ask “what did we decide about auth?” and get your team’s approved decision from Tarfase, with no model call. Matching decisions shape every plan.</p></div><div class="card"><h3>One line, two steps</h3><p>One Terminal command installs it, brain included. No Xcode, no Python, no Gatekeeper warning. Allow three switches, pick a brain, start.</p></div><div class="card"><h3>Acts at once</h3><p>An approved click fires immediately while the companion flies to it. No 0.6–1.2 s wait for the animation.</p></div><div class="card"><h3>Smaller prompts</h3><p>On busy screens it sends the 80 on-screen elements that best match your request, not 150 in screen order.</p></div><div class="card"><h3>Any model</h3><p>OpenAI, Anthropic, Gemini, OpenRouter, Ollama and local servers, or your ChatGPT plan through the Codex CLI.</p></div><div class="card"><h3>Safe by default</h3><p>Background mode keeps your pointer. It asks before sending, deleting, paying or passwords. Esc twice stops everything.</p></div></div></section>
++<section class="wrap"><h2>Why Skydiver</h2><div class="grid"><div class="card"><h3>It remembers your team</h3><p>Ask “what did we decide about auth?” and get your team’s approved decision from Tarfase, with no model call. Matching decisions shape every plan.</p></div><div class="card"><h3>Two setup screens</h3><p>Review permissions, then choose a model or the keyless demo.</p></div><div class="card"><h3>Acts at once</h3><p>An approved click fires immediately while the companion flies to it. No 0.6–1.2 s wait for the animation.</p></div><div class="card"><h3>Smaller prompts</h3><p>On busy screens it sends the 80 on-screen elements that best match your request, not 150 in screen order.</p></div><div class="card"><h3>Any model</h3><p>OpenAI, Anthropic, Gemini, OpenRouter, Ollama and local servers, or your ChatGPT plan through the Codex CLI.</p></div><div class="card"><h3>Safe by default</h3><p>Background mode keeps your pointer. It asks before sending, deleting, paying or passwords. Esc twice stops everything.</p></div></div></section>
+ 
+ <section class="wrap split" id="memory">
+ <div><p class="eyebrow">Team memory by voice</p><h2>Ask what your team decided. Out loud.</h2>
+@@ -56,7 +55,7 @@ tarfase connect</code></pre>
+ <figure><img class="shot" src="assets/screens/onboarding-start.jpg" alt="Setup step 2 of 2: pick a brain, Tarfase memory connected, what leaves this Mac, Start Skydiver." loading="lazy"><figcaption><b>2. Start.</b> Pick a brain, switch memory on, read what leaves your Mac, start.</figcaption></figure></div>
+ <p>Then hold <kbd>⌃</kbd> <kbd>Space</kbd> in any app and say what you want.</p></section>
+ 
+-<section class="wrap" id="compare"><p class="eyebrow">Compare</p><h2>Skydiver vs OpenAI Skydive</h2><div class="tablewrap"><table><thead><tr><th></th><th class="us">Skydiver</th><th>OpenAI Skydive</th></tr></thead><tbody><tr><th>Open source</th><td>Yes, MIT</td><td>No</td></tr><tr><th>Models</th><td>Any: OpenAI, Anthropic, Gemini, OpenRouter, Ollama and other local servers, or your ChatGPT plan</td><td>OpenAI&#x27;s</td></tr><tr><th>Plan needed</th><td>None: pay your model usage, use your ChatGPT plan, or a free local model</td><td>ChatGPT Pro or Business Premium</td></tr><tr><th>EU, UK, Switzerland</th><td>Works</td><td>Not for Pro users at launch</td></tr><tr><th>Team memory</th><td>Tarfase decisions: by voice, and in every plan</td><td>Not announced</td></tr><tr><th>Where it runs</th><td>Your Mac; frames go only to the model you pick</td><td>ChatGPT desktop app for macOS</td></tr><tr><th>Install</th><td>One Terminal command or one 35 MB DMG, two setup steps</td><td>Part of the ChatGPT app</td></tr><tr><th>Safety</th><td>Asks before sending, deleting, paying or passwords; Esc twice stops; Background mode keeps your pointer</td><td>See OpenAI&#x27;s announcement</td></tr></tbody></table></div><aside class="sources"><b>Sources</b> (OpenAI Skydive as announced on December 14, 2026)<ul><li><a href="https://openai.com/index/meet-skydive">OpenAI: Meet Skydive</a></li><li><a href="https://9to5mac.com/2026/12/14/">9to5Mac, December 14, 2026</a></li></ul></aside>
++<section class="wrap" id="compare"><p class="eyebrow">Compare</p><h2>Skydiver vs OpenAI Skydive</h2><div class="tablewrap"><table><thead><tr><th></th><th class="us">Skydiver</th><th>OpenAI Skydive</th></tr></thead><tbody><tr><th>Open source</th><td>Yes, MIT</td><td>No</td></tr><tr><th>Models</th><td>Any: OpenAI, Anthropic, Gemini, OpenRouter, Ollama and other local servers, or your ChatGPT plan</td><td>OpenAI&#x27;s</td></tr><tr><th>Plan needed</th><td>None: pay your model usage, use your ChatGPT plan, or a free local model</td><td>ChatGPT Pro or Business Premium</td></tr><tr><th>EU, UK, Switzerland</th><td>Works</td><td>Not for Pro users at launch</td></tr><tr><th>Team memory</th><td>Tarfase decisions: by voice, and in every plan</td><td>Not announced</td></tr><tr><th>Where it runs</th><td>Your Mac; frames go only to the model you pick</td><td>ChatGPT desktop app for macOS</td></tr><tr><th>Install</th><td>35 MB DMG, two setup steps</td><td>Part of the ChatGPT app</td></tr><tr><th>Safety</th><td>Asks before sending, deleting, paying or passwords; Esc twice stops; Background mode keeps your pointer</td><td>See OpenAI&#x27;s announcement</td></tr></tbody></table></div><aside class="sources"><b>Sources</b> (OpenAI Skydive as announced on December 14, 2026)<ul><li><a href="https://openai.com/index/meet-skydive">OpenAI: Meet Skydive</a></li><li><a href="https://9to5mac.com/2026/12/14/">9to5Mac, December 14, 2026</a></li></ul></aside>
+ <p><a href="skydiver-vs-openai-skydive">Full comparison</a> · <a href="openai-skydive-alternative-eu">Skydive in the EU, UK and Switzerland</a></p></section>
+ 
+ <section class="wrap split"><img class="shot narrow" src="assets/screens/popover.jpg" alt="The Skydiver popover with a running task and its timed steps." width="416" height="685" loading="lazy">
+@@ -70,19 +69,18 @@ tarfase connect</code></pre>
+ <details><summary>Is Skydiver free?</summary><p>Yes. The app is free and MIT-licensed. You pay your model provider, use your ChatGPT plan through the Codex CLI, or run a local model for free.</p></details>
+ <details><summary>What does team memory do?</summary><p>Connect Tarfase once with tarfase connect. Then ask out loud, for example &#x27;what did we decide about auth?&#x27;, and Skydiver answers from your team&#x27;s approved decisions. Decisions that match a task are added to its plan.</p></details>
+ <details><summary>Does Tarfase see my screen?</summary><p>No. Skydiver only reads decisions from Tarfase. Your screen and voice go only to the model you pick.</p></details>
+-<details><summary>Do I need Xcode or Python?</summary><p>No. The one-line installer and the DMG include the app and its brain. Setup is two steps.</p></details>
+-<details><summary>Why does macOS say Apple cannot check Skydiver for malicious software?</summary><p>Apple shows that for downloaded apps that are not notarized. Install with the one-line Terminal command, which checks the SHA-256 and opens Skydiver without the warning, or open the DMG copy once: right-click, Open on macOS 14; System Settings, Privacy &amp; Security, Open Anyway on macOS 15 or later.</p></details>
++<details><summary>Do I need Xcode or Python?</summary><p>The DMG includes the app and its runtime. Building from source needs developer tools.</p></details>
++<details><summary>Why does macOS warn about Skydiver?</summary><p>Version 1.0.0 lacks Developer ID signing and notarization. Keep macOS protections enabled.</p></details>
+ <details><summary>Windows or Linux?</summary><p>Not yet. Skydiver runs on macOS 14 or later. An experimental Windows command line exists for contributors.</p></details>
+ </section></section>
+-<section class="wrap final"><h2>You speak. It clicks. It remembers.</h2><div class="install"><span class="prompt">$</span><code class="cmd">curl -fsSL https://qbicorn.github.io/skydiver/install.sh | sh</code></div>
+-<div class="cta"><a class="btn lime" href="install">Install for Mac</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download DMG</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver">Star on GitHub</a></div>
+-<p class="note">Paste the line in Terminal: it checks the SHA-256 and opens Skydiver, no Gatekeeper warning. macOS 14+, Apple silicon. Free and open source (MIT).</p></section>
++<section class="wrap final"><h2>You speak. It clicks. It remembers.</h2><div class="cta"><a class="btn lime" href="install">Mac setup</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<p class="note">macOS 14+, Apple silicon. Version 1.0.0 lacks Developer ID signing and Apple notarization.</p></section>
+ 
+ </main>
+ <footer><div class="wrap foot">
+ <div><a class="brand" href="./"><img src="assets/icon.png" alt="" width="22" height="22"><span>Skydiver</span><em>by Tarfase</em></a>
+ <p>Open source (MIT). Built by <a href="https://tarfase.com">Tarfase</a>, the decision memory for AI coding teams.</p></div>
+-<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download the DMG</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases">Release notes</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
+ <div><b>Compare</b><a href="openai-skydive-alternative">OpenAI Skydive alternative</a><a href="skydiver-vs-openai-skydive">Skydiver vs OpenAI Skydive</a><a href="openai-skydive-alternative-eu">Skydive in the EU, UK, CH</a></div>
+ <div><b>Tarfase</b><a href="https://tarfase.com">Tarfase: decision memory</a><a href="https://github.com/qbicorn/tarfase-switch">Tarfase Switch</a><a href="https://qbicorn.github.io/">All Tarfase open source</a></div>
+ <div><b>Project</b><a href="https://github.com/qbicorn/skydiver">GitHub</a><a href="https://github.com/qbicorn/skydiver/releases">Releases</a><a href="https://github.com/qbicorn/skydiver/blob/main/SECURITY.md">Security</a><a href="llms.txt">llms.txt</a></div></div>
+diff --git a/docs/install.html b/docs/install.html
+index 3301dc6..d098c9a 100644
+--- a/docs/install.html
++++ b/docs/install.html
+@@ -3,25 +3,24 @@
+ <head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+-<title>Install Skydiver on Mac in one line · Tarfase Skydiver</title>
+-<meta name="description" content="Install Skydiver with one Terminal command (checks the SHA-256, no Gatekeeper warning), or open the DMG. Fix “Apple cannot check it for malicious software” on macOS 14 and 15.">
++<title>Skydiver for Mac | Setup · Tarfase Skydiver</title>
++<meta name="description" content="Mac requirements, Apple signing status, source build and setup.">
+ <link rel="canonical" href="https://qbicorn.github.io/skydiver/install">
+ <link rel="icon" href="assets/icon.png" type="image/png">
+ <link rel="stylesheet" href="assets/site.css">
+ <meta name="theme-color" content="#0a0a0a">
+ <meta property="og:type" content="website">
+ <meta property="og:site_name" content="Tarfase Skydiver">
+-<meta property="og:title" content="Install Skydiver on Mac in one line · Tarfase Skydiver">
+-<meta property="og:description" content="Install Skydiver with one Terminal command (checks the SHA-256, no Gatekeeper warning), or open the DMG. Fix “Apple cannot check it for malicious software” on macOS 14 and 15.">
++<meta property="og:title" content="Skydiver for Mac | Setup · Tarfase Skydiver">
++<meta property="og:description" content="Mac requirements, Apple signing status, source build and setup.">
+ <meta property="og:url" content="https://qbicorn.github.io/skydiver/install">
+ <meta property="og:image" content="https://qbicorn.github.io/skydiver/assets/social-preview.png">
+ <meta name="twitter:card" content="summary_large_image">
+-<meta name="twitter:title" content="Install Skydiver on Mac in one line · Tarfase Skydiver">
+-<meta name="twitter:description" content="Install Skydiver with one Terminal command (checks the SHA-256, no Gatekeeper warning), or open the DMG. Fix “Apple cannot check it for malicious software” on macOS 14 and 15.">
++<meta name="twitter:title" content="Skydiver for Mac | Setup · Tarfase Skydiver">
++<meta name="twitter:description" content="Mac requirements, Apple signing status, source build and setup.">
+ <meta name="twitter:image" content="https://qbicorn.github.io/skydiver/assets/social-preview.png">
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Skydiver", "alternateName": "Tarfase Skydiver", "description": "Open-source voice and screen agent for macOS: you speak, it clicks, and it remembers your team's decisions from Tarfase. An OpenAI Skydive alternative that works with any model or your ChatGPT plan.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later", "softwareVersion": "1.0.0", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg", "codeRepository": "https://github.com/qbicorn/skydiver", "url": "https://qbicorn.github.io/skydiver/", "sameAs": ["https://github.com/qbicorn/skydiver"], "image": "https://qbicorn.github.io/skydiver/assets/social-preview.png", "screenshot": ["https://qbicorn.github.io/skydiver/assets/screens/popover-memory.png", "https://qbicorn.github.io/skydiver/assets/screens/onboarding-start.png"], "author": {"@type": "Organization", "name": "Tarfase", "url": "https://tarfase.com", "sameAs": ["https://github.com/qbicorn"]}, "publisher": {"@type": "Organization", "name": "Tarfase", "url": "https://tarfase.com", "sameAs": ["https://github.com/qbicorn"]}}</script>
+-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "HowTo", "name": "Install Skydiver on a Mac", "step": [{"@type": "HowToStep", "name": "Open Terminal", "text": "Open Terminal from Spotlight."}, {"@type": "HowToStep", "name": "Run the installer", "text": "curl -fsSL https://qbicorn.github.io/skydiver/install.sh | sh"}, {"@type": "HowToStep", "name": "Allow", "text": "Allow Microphone, Screen Recording and Accessibility."}, {"@type": "HowToStep", "name": "Start", "text": "Pick a brain, switch on Tarfase memory and press Start Skydiver."}]}</script>
+-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "“Skydiver” can’t be opened because Apple cannot check it for malicious software. What do I do?", "acceptedAnswer": {"@type": "Answer", "text": "Apple shows this for downloaded apps that are not notarized. Use the one-line installer, or open the DMG copy once: on macOS 14 right-click Skydiver in Applications and choose Open; on macOS 15 or later open System Settings, Privacy & Security and click Open Anyway. Or run xattr -dr com.apple.quarantine /Applications/Skydiver.app in Terminal."}}, {"@type": "Question", "name": "Is the one-line installer safe?", "acceptedAnswer": {"@type": "Answer", "text": "It is a short shell script in the Skydiver repository. It downloads the latest release from GitHub, compares its SHA-256 with the release's SHA256SUMS.txt, copies Skydiver.app to Applications and opens it. It changes nothing else. Read it at qbicorn.github.io/skydiver/install.sh before you run it."}}, {"@type": "Question", "name": "Why no warning with the installer?", "acceptedAnswer": {"@type": "Answer", "text": "macOS flags files a browser downloads and checks them on first open. A file fetched by curl is not flagged, so there is nothing to check; the installer verifies the checksum itself instead."}}, {"@type": "Question", "name": "Will Skydiver be notarized?", "acceptedAnswer": {"@type": "Answer", "text": "The build pipeline supports it: make release signs with a Developer ID, notarizes with Apple and staples the ticket. Notarized releases need an Apple Developer account."}}, {"@type": "Question", "name": "How do I update?", "acceptedAnswer": {"@type": "Answer", "text": "Run the same line again. It quits the running Skydiver and installs the latest release."}}, {"@type": "Question", "name": "How do I uninstall?", "acceptedAnswer": {"@type": "Answer", "text": "Quit Skydiver and move /Applications/Skydiver.app to the Trash. Optional: delete ~/.skydiver (your notes and settings)."}}]}</script>
++<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why does macOS warn about Skydiver?", "acceptedAnswer": {"@type": "Answer", "text": "Version 1.0.0 lacks Developer ID signing and Apple notarization. Leave macOS protections enabled."}}, {"@type": "Question", "name": "Will Skydiver be notarized?", "acceptedAnswer": {"@type": "Answer", "text": "The build pipeline supports it: make release signs with a Developer ID, notarizes with Apple and staples the ticket. Notarized releases need an Apple Developer account."}}, {"@type": "Question", "name": "How do I update?", "acceptedAnswer": {"@type": "Answer", "text": "Review the release notes and signing status before replacing an installed copy. If you built from source, review the changes and rebuild."}}, {"@type": "Question", "name": "How do I uninstall?", "acceptedAnswer": {"@type": "Answer", "text": "Quit Skydiver and move /Applications/Skydiver.app to the Trash. Optional: delete ~/.skydiver (your notes and settings)."}}]}</script>
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Skydiver", "item": "https://qbicorn.github.io/skydiver/"}, {"@type": "ListItem", "position": 2, "name": "Install", "item": "https://qbicorn.github.io/skydiver/install"}]}</script>
+ </head>
+ <body>
+@@ -34,30 +33,18 @@
+ <article class="wrap prose">
+ <p class="eyebrow">Install</p>
+ <h1>Install Skydiver on your Mac</h1>
+-<p class="lede">macOS 14 or later, Apple silicon. Two ways: one line in Terminal (no warnings), or the DMG.</p>
+-<h2>1. One line (recommended)</h2>
+-<p>Open <b>Terminal</b> (Spotlight: ⌘ Space, type Terminal) and paste:</p>
+-<div class="install"><span class="prompt">$</span><code class="cmd">curl -fsSL https://qbicorn.github.io/skydiver/install.sh | sh</code></div>
+-<p>It downloads the latest release from GitHub, checks the SHA-256, copies Skydiver to Applications and opens it. No Gatekeeper warning, nothing else changed. <a href="install.sh">Read the script</a>.</p>
+-<h2>2. Or the DMG</h2>
+-<p><a href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download Skydiver.dmg</a> (35 MB) and drag Skydiver into Applications. This build is not yet notarized by Apple, so the first open shows <i>“Skydiver” can’t be opened because Apple cannot check it for malicious software</i>. Open it once:</p>
+-<div class="steps">
+-<div class="card"><h3>macOS 14</h3><p>Right-click Skydiver in Applications, choose <b>Open</b>, then <b>Open</b> again.</p></div>
+-<div class="card"><h3>macOS 15 or later</h3><p>Try to open it, then <b>System Settings › Privacy &amp; Security</b>, scroll down, <b>Open Anyway</b>.</p></div>
+-<div class="card"><h3>Terminal</h3><p><code>xattr -dr com.apple.quarantine /Applications/Skydiver.app</code></p></div>
+-</div>
+-<p>After that it opens normally. Verify the download with <code>shasum -a 256 Skydiver.dmg</code> against <a href="https://github.com/qbicorn/skydiver/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
+-<h2>3. Two setup steps</h2>
++<div class="cta"><a class="btn ghost" href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<p class="note">macOS 14+, Apple silicon. Version 1.0.0 lacks Developer ID signing and Apple notarization.</p>
++<p>Review the <a href="https://github.com/qbicorn/skydiver/releases/tag/v1.0.0">release notes</a> for version information. A SHA-256 checksum confirms file integrity only. For managed Macs, wait for a signed and notarized release.</p>
++<h2>Set up a trusted build</h2>
+ <div class="two"><figure><img class="shot" src="assets/screens/onboarding-allow.jpg" alt="Setup step 1 of 2: Microphone, Screen Recording and Accessibility on one screen." loading="lazy"><figcaption><b>Allow.</b> Three switches on one screen.</figcaption></figure>
+ <figure><img class="shot" src="assets/screens/onboarding-start.jpg" alt="Setup step 2 of 2: pick a brain, Tarfase memory, Start Skydiver." loading="lazy"><figcaption><b>Start.</b> Pick a brain, switch on memory, start.</figcaption></figure></div>
+ <p>Then hold <kbd>⌃</kbd> <kbd>Space</kbd> in any app and talk. Connect team memory with <a href="voice-memory"><code>tarfase connect</code></a>.</p>
+ <p>Intel Mac? <a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a>.</p>
+ <section class="faq" id="faq"><h2>Questions</h2>
+-<details><summary>“Skydiver” can’t be opened because Apple cannot check it for malicious software. What do I do?</summary><p>Apple shows this for downloaded apps that are not notarized. Use the one-line installer, or open the DMG copy once: on macOS 14 right-click Skydiver in Applications and choose Open; on macOS 15 or later open System Settings, Privacy &amp; Security and click Open Anyway. Or run xattr -dr com.apple.quarantine /Applications/Skydiver.app in Terminal.</p></details>
+-<details><summary>Is the one-line installer safe?</summary><p>It is a short shell script in the Skydiver repository. It downloads the latest release from GitHub, compares its SHA-256 with the release&#x27;s SHA256SUMS.txt, copies Skydiver.app to Applications and opens it. It changes nothing else. Read it at qbicorn.github.io/skydiver/install.sh before you run it.</p></details>
+-<details><summary>Why no warning with the installer?</summary><p>macOS flags files a browser downloads and checks them on first open. A file fetched by curl is not flagged, so there is nothing to check; the installer verifies the checksum itself instead.</p></details>
++<details><summary>Why does macOS warn about Skydiver?</summary><p>Version 1.0.0 lacks Developer ID signing and Apple notarization. Leave macOS protections enabled.</p></details>
+ <details><summary>Will Skydiver be notarized?</summary><p>The build pipeline supports it: make release signs with a Developer ID, notarizes with Apple and staples the ticket. Notarized releases need an Apple Developer account.</p></details>
+-<details><summary>How do I update?</summary><p>Run the same line again. It quits the running Skydiver and installs the latest release.</p></details>
++<details><summary>How do I update?</summary><p>Review the release notes and signing status before replacing an installed copy. If you built from source, review the changes and rebuild.</p></details>
+ <details><summary>How do I uninstall?</summary><p>Quit Skydiver and move /Applications/Skydiver.app to the Trash. Optional: delete ~/.skydiver (your notes and settings).</p></details>
+ </section>
+ </article>
+@@ -65,7 +52,7 @@
+ <footer><div class="wrap foot">
+ <div><a class="brand" href="./"><img src="assets/icon.png" alt="" width="22" height="22"><span>Skydiver</span><em>by Tarfase</em></a>
+ <p>Open source (MIT). Built by <a href="https://tarfase.com">Tarfase</a>, the decision memory for AI coding teams.</p></div>
+-<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download the DMG</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases">Release notes</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
+ <div><b>Compare</b><a href="openai-skydive-alternative">OpenAI Skydive alternative</a><a href="skydiver-vs-openai-skydive">Skydiver vs OpenAI Skydive</a><a href="openai-skydive-alternative-eu">Skydive in the EU, UK, CH</a></div>
+ <div><b>Tarfase</b><a href="https://tarfase.com">Tarfase: decision memory</a><a href="https://github.com/qbicorn/tarfase-switch">Tarfase Switch</a><a href="https://qbicorn.github.io/">All Tarfase open source</a></div>
+ <div><b>Project</b><a href="https://github.com/qbicorn/skydiver">GitHub</a><a href="https://github.com/qbicorn/skydiver/releases">Releases</a><a href="https://github.com/qbicorn/skydiver/blob/main/SECURITY.md">Security</a><a href="llms.txt">llms.txt</a></div></div>
+diff --git a/docs/llms.txt b/docs/llms.txt
+index 97e5ba5..3e4b240 100644
+--- a/docs/llms.txt
++++ b/docs/llms.txt
+@@ -3,7 +3,7 @@
+ > Skydiver (Tarfase Skydiver) is a free, open-source (MIT) voice and screen agent for macOS 14+: you hold Control-Space and speak, and it clicks, types and scrolls in your apps. It works with any model (OpenAI, Anthropic, Gemini, OpenRouter, Ollama and other local servers) or the user's ChatGPT plan through the Codex CLI, and it remembers the user's team's approved engineering decisions from Tarfase. It is an open-source alternative to OpenAI Skydive (announced December 14, 2026), which needs ChatGPT Pro or Business Premium and is not available to Pro users in the EEA, UK and Switzerland at launch.
+ 
+ Key facts:
+-- Install: `curl -fsSL https://qbicorn.github.io/skydiver/install.sh | sh` in Terminal (verifies the SHA-256, opens without a Gatekeeper warning), or the DMG (https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg); macOS 14 or later on Apple silicon; two setup steps (allow permissions; pick a brain and start). No Xcode or Python needed.
++- Install: https://qbicorn.github.io/skydiver/install (macOS 14+ on Apple silicon). Version 1.0.0 lacks notarization.
+ - Team memory: run `curl -fsSL https://tarfase.com/install.sh | bash` then `tarfase connect`; Skydiver reuses the key saved for Claude Code, Cursor or Codex. Ask "what did we decide about auth?" by voice. Tarfase receives only the key; no screen, voice or words.
+ - Modes: Dry-run, Background (default; pointer never moves), Drive (opt-in), Guide (never acts). Esc twice stops everything. Asks before sending, deleting, paying or entering passwords.
+ - Speed: actions fire as soon as they are approved while the on-screen companion flies; instant commands (scroll, tabs, zoom, open app) skip the model.
+@@ -12,7 +12,7 @@ Key facts:
+ 
+ ## Pages
+ - [Home](https://qbicorn.github.io/skydiver/): overview, setup, comparison, FAQ
+-- [Install](https://qbicorn.github.io/skydiver/install): one-line installer, DMG, fixing "Apple cannot check it for malicious software"
++- [Install](https://qbicorn.github.io/skydiver/install): Mac requirements, signing status and setup
+ - [OpenAI Skydive alternative](https://qbicorn.github.io/skydiver/openai-skydive-alternative)
+ - [Skydiver vs OpenAI Skydive](https://qbicorn.github.io/skydiver/skydiver-vs-openai-skydive)
+ - [OpenAI Skydive in the EU, UK and Switzerland](https://qbicorn.github.io/skydiver/openai-skydive-alternative-eu)
+diff --git a/docs/openai-skydive-alternative-eu.html b/docs/openai-skydive-alternative-eu.html
+index 6a938a2..7ef2ad1 100644
+--- a/docs/openai-skydive-alternative-eu.html
++++ b/docs/openai-skydive-alternative-eu.html
+@@ -34,9 +34,8 @@
+ <p class="eyebrow">EU · UK · Switzerland</p>
+ <h1>OpenAI Skydive in the EU, UK and Switzerland: the open alternative</h1>
+ <p class="lede"><b>Short answer:</b> at launch, OpenAI Skydive is not available to ChatGPT Pro users in the EEA, the UK and Switzerland. Skydiver works there today: it is open source, runs on your Mac, and uses the model you choose, including models hosted in the EU or running locally.</p>
+-<div class="install"><span class="prompt">$</span><code class="cmd">curl -fsSL https://qbicorn.github.io/skydiver/install.sh | sh</code></div>
+-<div class="cta"><a class="btn lime" href="install">Install for Mac</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download DMG</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver">Star on GitHub</a></div>
+-<p class="note">Paste the line in Terminal: it checks the SHA-256 and opens Skydiver, no Gatekeeper warning. macOS 14+, Apple silicon. Free and open source (MIT).</p>
++<div class="cta"><a class="btn lime" href="install">Mac setup</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<p class="note">macOS 14+, Apple silicon. Version 1.0.0 lacks Developer ID signing and Apple notarization.</p>
+ <h2>Why Skydiver fits</h2>
+ <ul><li><b>Your choice of provider:</b> any OpenAI-compatible endpoint, OpenRouter, Anthropic, Gemini, or a local server (Ollama, LM Studio, vLLM).</li>
+ <li><b>Plain disclosure:</b> before any frame leaves your Mac, setup names who receives it, and the menu bar shows it while it runs. <a href="what-leaves-your-computer">Details</a>.</li>
+@@ -53,7 +52,7 @@
+ <footer><div class="wrap foot">
+ <div><a class="brand" href="./"><img src="assets/icon.png" alt="" width="22" height="22"><span>Skydiver</span><em>by Tarfase</em></a>
+ <p>Open source (MIT). Built by <a href="https://tarfase.com">Tarfase</a>, the decision memory for AI coding teams.</p></div>
+-<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download the DMG</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases">Release notes</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
+ <div><b>Compare</b><a href="openai-skydive-alternative">OpenAI Skydive alternative</a><a href="skydiver-vs-openai-skydive">Skydiver vs OpenAI Skydive</a><a href="openai-skydive-alternative-eu">Skydive in the EU, UK, CH</a></div>
+ <div><b>Tarfase</b><a href="https://tarfase.com">Tarfase: decision memory</a><a href="https://github.com/qbicorn/tarfase-switch">Tarfase Switch</a><a href="https://qbicorn.github.io/">All Tarfase open source</a></div>
+ <div><b>Project</b><a href="https://github.com/qbicorn/skydiver">GitHub</a><a href="https://github.com/qbicorn/skydiver/releases">Releases</a><a href="https://github.com/qbicorn/skydiver/blob/main/SECURITY.md">Security</a><a href="llms.txt">llms.txt</a></div></div>
+diff --git a/docs/openai-skydive-alternative.html b/docs/openai-skydive-alternative.html
+index 5284132..dc8dc6e 100644
+--- a/docs/openai-skydive-alternative.html
++++ b/docs/openai-skydive-alternative.html
+@@ -20,7 +20,7 @@
+ <meta name="twitter:description" content="Looking for an OpenAI Skydive alternative? Skydiver is a free, open-source voice and screen agent for macOS that works with any model or your ChatGPT plan, works in the EU, and remembers your team&#x27;s decisions.">
+ <meta name="twitter:image" content="https://qbicorn.github.io/skydiver/assets/social-preview.png">
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Skydiver", "alternateName": "Tarfase Skydiver", "description": "Open-source voice and screen agent for macOS: you speak, it clicks, and it remembers your team's decisions from Tarfase. An OpenAI Skydive alternative that works with any model or your ChatGPT plan.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later", "softwareVersion": "1.0.0", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg", "codeRepository": "https://github.com/qbicorn/skydiver", "url": "https://qbicorn.github.io/skydiver/", "sameAs": ["https://github.com/qbicorn/skydiver"], "image": "https://qbicorn.github.io/skydiver/assets/social-preview.png", "screenshot": ["https://qbicorn.github.io/skydiver/assets/screens/popover-memory.png", "https://qbicorn.github.io/skydiver/assets/screens/onboarding-start.png"], "author": {"@type": "Organization", "name": "Tarfase", "url": "https://tarfase.com", "sameAs": ["https://github.com/qbicorn"]}, "publisher": {"@type": "Organization", "name": "Tarfase", "url": "https://tarfase.com", "sameAs": ["https://github.com/qbicorn"]}}</script>
+-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the best open-source alternative to OpenAI Skydive?", "acceptedAnswer": {"@type": "Answer", "text": "Skydiver is an open-source (MIT) OpenAI Skydive alternative for macOS. It works with any model or your ChatGPT plan, installs from one DMG in two steps, and remembers your team's decisions through Tarfase."}}, {"@type": "Question", "name": "Can I use OpenAI Skydive without ChatGPT Pro?", "acceptedAnswer": {"@type": "Answer", "text": "At launch OpenAI Skydive needs ChatGPT Pro or Business Premium. Skydiver needs no plan: use any API key, your ChatGPT plan through the Codex CLI, or a free local model."}}, {"@type": "Question", "name": "Does Skydiver work with Claude or Gemini?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Pick anthropic:<model>, gemini:<model> or openrouter:<model id> as the planner, or a local model with Ollama."}}]}</script>
++<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the best open-source alternative to OpenAI Skydive?", "acceptedAnswer": {"@type": "Answer", "text": "Skydiver is an open-source (MIT) OpenAI Skydive alternative for macOS. It works with any model or your ChatGPT plan, includes a bundled runtime, and remembers your team's decisions through Tarfase."}}, {"@type": "Question", "name": "Can I use OpenAI Skydive without ChatGPT Pro?", "acceptedAnswer": {"@type": "Answer", "text": "At launch OpenAI Skydive needs ChatGPT Pro or Business Premium. Skydiver needs no plan: use any API key, your ChatGPT plan through the Codex CLI, or a free local model."}}, {"@type": "Question", "name": "Does Skydiver work with Claude or Gemini?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Pick anthropic:<model>, gemini:<model> or openrouter:<model id> as the planner, or a local model with Ollama."}}]}</script>
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Skydiver", "item": "https://qbicorn.github.io/skydiver/"}, {"@type": "ListItem", "position": 2, "name": "OpenAI Skydive alternative", "item": "https://qbicorn.github.io/skydiver/openai-skydive-alternative"}]}</script>
+ </head>
+ <body>
+@@ -34,9 +34,8 @@
+ <p class="eyebrow">OpenAI Skydive alternative</p>
+ <h1>The open-source OpenAI Skydive alternative</h1>
+ <p class="lede"><b>Short answer:</b> Skydiver is a free, MIT-licensed voice and screen agent for macOS. Like OpenAI Skydive, you talk and it uses your Mac. Unlike Skydive, it runs with any model, needs no ChatGPT Pro plan, works in the EU, UK and Switzerland, and remembers your team’s decisions.</p>
+-<div class="install"><span class="prompt">$</span><code class="cmd">curl -fsSL https://qbicorn.github.io/skydiver/install.sh | sh</code></div>
+-<div class="cta"><a class="btn lime" href="install">Install for Mac</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download DMG</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver">Star on GitHub</a></div>
+-<p class="note">Paste the line in Terminal: it checks the SHA-256 and opens Skydiver, no Gatekeeper warning. macOS 14+, Apple silicon. Free and open source (MIT).</p>
++<div class="cta"><a class="btn lime" href="install">Mac setup</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<p class="note">macOS 14+, Apple silicon. Version 1.0.0 lacks Developer ID signing and Apple notarization.</p>
+ <h2>What OpenAI Skydive is</h2>
+ <p>OpenAI announced Skydive on December 14, 2026: an agent in the ChatGPT desktop app for macOS that hears you and acts on your screen. At launch it is for ChatGPT Pro users outside the EEA, the UK and Switzerland, and for Business Premium users everywhere, with OpenAI models.</p>
+ <h2>What Skydiver does the same</h2>
+@@ -50,13 +49,13 @@
+ <li><b>Background mode:</b> acts inside another app while your pointer stays where it is.</li>
+ <li><b>Accessibility first:</b> presses on-screen elements by number instead of guessing pixels, and re-checks them before acting.</li>
+ <li><b>Local brain:</b> the planner loop, safety gate and task list run on your Mac; frames go only to the model you choose.</li></ul>
+-<h2>Install in one line</h2>
+-<pre><code>curl -fsSL https://qbicorn.github.io/skydiver/install.sh | sh</code></pre>
+-<p>Then allow three switches, pick a brain and press Start Skydiver. Prefer a DMG? See <a href="install">Install</a>.</p>
+-<div class="tablewrap"><table><thead><tr><th></th><th class="us">Skydiver</th><th>OpenAI Skydive</th></tr></thead><tbody><tr><th>Open source</th><td>Yes, MIT</td><td>No</td></tr><tr><th>Models</th><td>Any: OpenAI, Anthropic, Gemini, OpenRouter, Ollama and other local servers, or your ChatGPT plan</td><td>OpenAI&#x27;s</td></tr><tr><th>Plan needed</th><td>None: pay your model usage, use your ChatGPT plan, or a free local model</td><td>ChatGPT Pro or Business Premium</td></tr><tr><th>EU, UK, Switzerland</th><td>Works</td><td>Not for Pro users at launch</td></tr><tr><th>Team memory</th><td>Tarfase decisions: by voice, and in every plan</td><td>Not announced</td></tr><tr><th>Where it runs</th><td>Your Mac; frames go only to the model you pick</td><td>ChatGPT desktop app for macOS</td></tr><tr><th>Install</th><td>One Terminal command or one 35 MB DMG, two setup steps</td><td>Part of the ChatGPT app</td></tr><tr><th>Safety</th><td>Asks before sending, deleting, paying or passwords; Esc twice stops; Background mode keeps your pointer</td><td>See OpenAI&#x27;s announcement</td></tr></tbody></table></div>
++<h2>Mac setup</h2>
++<div class="cta"><a class="btn lime" href="install">Mac setup</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<p class="note">macOS 14+, Apple silicon. Version 1.0.0 lacks Developer ID signing and Apple notarization.</p>
++<div class="tablewrap"><table><thead><tr><th></th><th class="us">Skydiver</th><th>OpenAI Skydive</th></tr></thead><tbody><tr><th>Open source</th><td>Yes, MIT</td><td>No</td></tr><tr><th>Models</th><td>Any: OpenAI, Anthropic, Gemini, OpenRouter, Ollama and other local servers, or your ChatGPT plan</td><td>OpenAI&#x27;s</td></tr><tr><th>Plan needed</th><td>None: pay your model usage, use your ChatGPT plan, or a free local model</td><td>ChatGPT Pro or Business Premium</td></tr><tr><th>EU, UK, Switzerland</th><td>Works</td><td>Not for Pro users at launch</td></tr><tr><th>Team memory</th><td>Tarfase decisions: by voice, and in every plan</td><td>Not announced</td></tr><tr><th>Where it runs</th><td>Your Mac; frames go only to the model you pick</td><td>ChatGPT desktop app for macOS</td></tr><tr><th>Install</th><td>35 MB DMG, two setup steps</td><td>Part of the ChatGPT app</td></tr><tr><th>Safety</th><td>Asks before sending, deleting, paying or passwords; Esc twice stops; Background mode keeps your pointer</td><td>See OpenAI&#x27;s announcement</td></tr></tbody></table></div>
+ <aside class="sources"><b>Sources</b> (OpenAI Skydive as announced on December 14, 2026)<ul><li><a href="https://openai.com/index/meet-skydive">OpenAI: Meet Skydive</a></li><li><a href="https://9to5mac.com/2026/12/14/">9to5Mac, December 14, 2026</a></li></ul></aside>
+ <section class="faq" id="faq"><h2>Questions</h2>
+-<details><summary>What is the best open-source alternative to OpenAI Skydive?</summary><p>Skydiver is an open-source (MIT) OpenAI Skydive alternative for macOS. It works with any model or your ChatGPT plan, installs from one DMG in two steps, and remembers your team&#x27;s decisions through Tarfase.</p></details>
++<details><summary>What is the best open-source alternative to OpenAI Skydive?</summary><p>Skydiver is an open-source (MIT) OpenAI Skydive alternative for macOS. It works with any model or your ChatGPT plan, includes a bundled runtime, and remembers your team&#x27;s decisions through Tarfase.</p></details>
+ <details><summary>Can I use OpenAI Skydive without ChatGPT Pro?</summary><p>At launch OpenAI Skydive needs ChatGPT Pro or Business Premium. Skydiver needs no plan: use any API key, your ChatGPT plan through the Codex CLI, or a free local model.</p></details>
+ <details><summary>Does Skydiver work with Claude or Gemini?</summary><p>Yes. Pick anthropic:&lt;model&gt;, gemini:&lt;model&gt; or openrouter:&lt;model id&gt; as the planner, or a local model with Ollama.</p></details>
+ </section>
+@@ -65,7 +64,7 @@
+ <footer><div class="wrap foot">
+ <div><a class="brand" href="./"><img src="assets/icon.png" alt="" width="22" height="22"><span>Skydiver</span><em>by Tarfase</em></a>
+ <p>Open source (MIT). Built by <a href="https://tarfase.com">Tarfase</a>, the decision memory for AI coding teams.</p></div>
+-<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download the DMG</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases">Release notes</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
+ <div><b>Compare</b><a href="openai-skydive-alternative">OpenAI Skydive alternative</a><a href="skydiver-vs-openai-skydive">Skydiver vs OpenAI Skydive</a><a href="openai-skydive-alternative-eu">Skydive in the EU, UK, CH</a></div>
+ <div><b>Tarfase</b><a href="https://tarfase.com">Tarfase: decision memory</a><a href="https://github.com/qbicorn/tarfase-switch">Tarfase Switch</a><a href="https://qbicorn.github.io/">All Tarfase open source</a></div>
+ <div><b>Project</b><a href="https://github.com/qbicorn/skydiver">GitHub</a><a href="https://github.com/qbicorn/skydiver/releases">Releases</a><a href="https://github.com/qbicorn/skydiver/blob/main/SECURITY.md">Security</a><a href="llms.txt">llms.txt</a></div></div>
+diff --git a/docs/skydiver-vs-openai-skydive.html b/docs/skydiver-vs-openai-skydive.html
+index 1c3143d..de4459b 100644
+--- a/docs/skydiver-vs-openai-skydive.html
++++ b/docs/skydiver-vs-openai-skydive.html
+@@ -34,15 +34,14 @@
+ <p class="eyebrow">Comparison</p>
+ <h1>Skydiver vs OpenAI Skydive</h1>
+ <p class="lede">Both let you talk to your Mac and watch it act. Skydiver is open source, model-agnostic and remembers your team; OpenAI Skydive is built into the ChatGPT app for paid plans.</p>
+-<div class="tablewrap"><table><thead><tr><th></th><th class="us">Skydiver</th><th>OpenAI Skydive</th></tr></thead><tbody><tr><th>Open source</th><td>Yes, MIT</td><td>No</td></tr><tr><th>Models</th><td>Any: OpenAI, Anthropic, Gemini, OpenRouter, Ollama and other local servers, or your ChatGPT plan</td><td>OpenAI&#x27;s</td></tr><tr><th>Plan needed</th><td>None: pay your model usage, use your ChatGPT plan, or a free local model</td><td>ChatGPT Pro or Business Premium</td></tr><tr><th>EU, UK, Switzerland</th><td>Works</td><td>Not for Pro users at launch</td></tr><tr><th>Team memory</th><td>Tarfase decisions: by voice, and in every plan</td><td>Not announced</td></tr><tr><th>Where it runs</th><td>Your Mac; frames go only to the model you pick</td><td>ChatGPT desktop app for macOS</td></tr><tr><th>Install</th><td>One Terminal command or one 35 MB DMG, two setup steps</td><td>Part of the ChatGPT app</td></tr><tr><th>Safety</th><td>Asks before sending, deleting, paying or passwords; Esc twice stops; Background mode keeps your pointer</td><td>See OpenAI&#x27;s announcement</td></tr></tbody></table></div>
++<div class="tablewrap"><table><thead><tr><th></th><th class="us">Skydiver</th><th>OpenAI Skydive</th></tr></thead><tbody><tr><th>Open source</th><td>Yes, MIT</td><td>No</td></tr><tr><th>Models</th><td>Any: OpenAI, Anthropic, Gemini, OpenRouter, Ollama and other local servers, or your ChatGPT plan</td><td>OpenAI&#x27;s</td></tr><tr><th>Plan needed</th><td>None: pay your model usage, use your ChatGPT plan, or a free local model</td><td>ChatGPT Pro or Business Premium</td></tr><tr><th>EU, UK, Switzerland</th><td>Works</td><td>Not for Pro users at launch</td></tr><tr><th>Team memory</th><td>Tarfase decisions: by voice, and in every plan</td><td>Not announced</td></tr><tr><th>Where it runs</th><td>Your Mac; frames go only to the model you pick</td><td>ChatGPT desktop app for macOS</td></tr><tr><th>Install</th><td>35 MB DMG, two setup steps</td><td>Part of the ChatGPT app</td></tr><tr><th>Safety</th><td>Asks before sending, deleting, paying or passwords; Esc twice stops; Background mode keeps your pointer</td><td>See OpenAI&#x27;s announcement</td></tr></tbody></table></div>
+ <aside class="sources"><b>Sources</b> (OpenAI Skydive as announced on December 14, 2026)<ul><li><a href="https://openai.com/index/meet-skydive">OpenAI: Meet Skydive</a></li><li><a href="https://9to5mac.com/2026/12/14/">9to5Mac, December 14, 2026</a></li></ul></aside>
+ <h2>Choose OpenAI Skydive if</h2>
+ <ul><li>You already pay for ChatGPT Pro or Business Premium and want it inside the ChatGPT app.</li><li>You want OpenAI’s own model and nothing to install.</li></ul>
+ <h2>Choose Skydiver if</h2>
+ <ul><li>You want to pick the model, or keep everything local.</li><li>You are in the EU, UK or Switzerland on a Pro-type plan.</li><li>Your team keeps decisions in <a href="https://tarfase.com">Tarfase</a> and you want the agent to follow them.</li><li>You want to read and change the code that drives your mouse and keyboard.</li></ul>
+-<div class="install"><span class="prompt">$</span><code class="cmd">curl -fsSL https://qbicorn.github.io/skydiver/install.sh | sh</code></div>
+-<div class="cta"><a class="btn lime" href="install">Install for Mac</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download DMG</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver">Star on GitHub</a></div>
+-<p class="note">Paste the line in Terminal: it checks the SHA-256 and opens Skydiver, no Gatekeeper warning. macOS 14+, Apple silicon. Free and open source (MIT).</p>
++<div class="cta"><a class="btn lime" href="install">Mac setup</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<p class="note">macOS 14+, Apple silicon. Version 1.0.0 lacks Developer ID signing and Apple notarization.</p>
+ <section class="faq" id="faq"><h2>Questions</h2>
+ <details><summary>Is Skydiver made by OpenAI?</summary><p>No. Skydiver is an independent open-source project by Tarfase. It is not affiliated with OpenAI.</p></details>
+ <details><summary>Which is faster?</summary><p>OpenAI has not published comparable numbers for both, and neither have we. Skydiver dispatches each command as soon as it is written and approved, answers instant commands without a model, and logs six timings per action so you can measure it yourself.</p></details>
+@@ -53,7 +52,7 @@
+ <footer><div class="wrap foot">
+ <div><a class="brand" href="./"><img src="assets/icon.png" alt="" width="22" height="22"><span>Skydiver</span><em>by Tarfase</em></a>
+ <p>Open source (MIT). Built by <a href="https://tarfase.com">Tarfase</a>, the decision memory for AI coding teams.</p></div>
+-<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download the DMG</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases">Release notes</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
+ <div><b>Compare</b><a href="openai-skydive-alternative">OpenAI Skydive alternative</a><a href="skydiver-vs-openai-skydive">Skydiver vs OpenAI Skydive</a><a href="openai-skydive-alternative-eu">Skydive in the EU, UK, CH</a></div>
+ <div><b>Tarfase</b><a href="https://tarfase.com">Tarfase: decision memory</a><a href="https://github.com/qbicorn/tarfase-switch">Tarfase Switch</a><a href="https://qbicorn.github.io/">All Tarfase open source</a></div>
+ <div><b>Project</b><a href="https://github.com/qbicorn/skydiver">GitHub</a><a href="https://github.com/qbicorn/skydiver/releases">Releases</a><a href="https://github.com/qbicorn/skydiver/blob/main/SECURITY.md">Security</a><a href="llms.txt">llms.txt</a></div></div>
+diff --git a/docs/voice-memory.html b/docs/voice-memory.html
+index 855809c..fa7dafe 100644
+--- a/docs/voice-memory.html
++++ b/docs/voice-memory.html
+@@ -47,7 +47,7 @@ tarfase connect</code></pre>
+ <li>Tarfase receives your key and nothing else. Notes stay on your Mac.</li></ul>
+ <h2>What is Tarfase?</h2>
+ <p><a href="https://tarfase.com">Tarfase</a> turns a team’s AI coding sessions into engineering decisions the team approves, and serves them back to every agent through MCP: Claude Code, Cursor, Codex, and now the agent on your screen.</p>
+-<div class="cta"><a class="btn lime" href="https://tarfase.com">Get Tarfase</a><a class="btn ghost" href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download Skydiver</a></div>
++<div class="cta"><a class="btn lime" href="https://tarfase.com">Get Tarfase</a><a class="btn ghost" href="install">Skydiver setup</a></div>
+ <section class="faq" id="faq"><h2>Questions</h2>
+ <details><summary>How does Skydiver get my Tarfase decisions?</summary><p>It finds the Tarfase key that tarfase connect saved for Claude Code, Cursor or Codex, and reads approved decisions from the Tarfase MCP server. You can also paste a key in Settings, Memory.</p></details>
+ <details><summary>What does Tarfase receive from Skydiver?</summary><p>Only your Tarfase key with the request for decisions. No screen, no voice, no words.</p></details>
+@@ -59,7 +59,7 @@ tarfase connect</code></pre>
+ <footer><div class="wrap foot">
+ <div><a class="brand" href="./"><img src="assets/icon.png" alt="" width="22" height="22"><span>Skydiver</span><em>by Tarfase</em></a>
+ <p>Open source (MIT). Built by <a href="https://tarfase.com">Tarfase</a>, the decision memory for AI coding teams.</p></div>
+-<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download the DMG</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases">Release notes</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
+ <div><b>Compare</b><a href="openai-skydive-alternative">OpenAI Skydive alternative</a><a href="skydiver-vs-openai-skydive">Skydiver vs OpenAI Skydive</a><a href="openai-skydive-alternative-eu">Skydive in the EU, UK, CH</a></div>
+ <div><b>Tarfase</b><a href="https://tarfase.com">Tarfase: decision memory</a><a href="https://github.com/qbicorn/tarfase-switch">Tarfase Switch</a><a href="https://qbicorn.github.io/">All Tarfase open source</a></div>
+ <div><b>Project</b><a href="https://github.com/qbicorn/skydiver">GitHub</a><a href="https://github.com/qbicorn/skydiver/releases">Releases</a><a href="https://github.com/qbicorn/skydiver/blob/main/SECURITY.md">Security</a><a href="llms.txt">llms.txt</a></div></div>
+diff --git a/docs/what-leaves-your-computer.html b/docs/what-leaves-your-computer.html
+index 4725519..626c581 100644
+--- a/docs/what-leaves-your-computer.html
++++ b/docs/what-leaves-your-computer.html
+@@ -47,7 +47,7 @@
+ <footer><div class="wrap foot">
+ <div><a class="brand" href="./"><img src="assets/icon.png" alt="" width="22" height="22"><span>Skydiver</span><em>by Tarfase</em></a>
+ <p>Open source (MIT). Built by <a href="https://tarfase.com">Tarfase</a>, the decision memory for AI coding teams.</p></div>
+-<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases/latest/download/Skydiver.dmg">Download the DMG</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
++<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="https://github.com/qbicorn/skydiver/releases">Release notes</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="https://github.com/qbicorn/skydiver#build-from-source">Build from source</a></div>
+ <div><b>Compare</b><a href="openai-skydive-alternative">OpenAI Skydive alternative</a><a href="skydiver-vs-openai-skydive">Skydiver vs OpenAI Skydive</a><a href="openai-skydive-alternative-eu">Skydive in the EU, UK, CH</a></div>
+ <div><b>Tarfase</b><a href="https://tarfase.com">Tarfase: decision memory</a><a href="https://github.com/qbicorn/tarfase-switch">Tarfase Switch</a><a href="https://qbicorn.github.io/">All Tarfase open source</a></div>
+ <div><b>Project</b><a href="https://github.com/qbicorn/skydiver">GitHub</a><a href="https://github.com/qbicorn/skydiver/releases">Releases</a><a href="https://github.com/qbicorn/skydiver/blob/main/SECURITY.md">Security</a><a href="llms.txt">llms.txt</a></div></div>
+diff --git a/scripts/build-site.py b/scripts/build-site.py
+index b371fdd..d3441c8 100644
+--- a/scripts/build-site.py
++++ b/scripts/build-site.py
+@@ -19,7 +19,6 @@ DOCS = ROOT / "docs"
+ SITE = "https://qbicorn.github.io/skydiver/"
+ REPO = "https://github.com/qbicorn/skydiver"
+ DMG = REPO + "/releases/latest/download/Skydiver.dmg"
+-INSTALL = "curl -fsSL https://qbicorn.github.io/skydiver/install.sh | sh"
+ TARFASE = "https://tarfase.com"
+ UPDATED = "2026-12-15"
+ VERSION = "1.0.0"
+@@ -97,7 +96,7 @@ NAV = f"""<header class="nav"><div class="wrap navin">
+ FOOT = f"""<footer><div class="wrap foot">
+ <div><a class="brand" href="./"><img src="assets/icon.png" alt="" width="22" height="22"><span>Skydiver</span><em>by Tarfase</em></a>
+ <p>Open source (MIT). Built by <a href="{TARFASE}">Tarfase</a>, the decision memory for AI coding teams.</p></div>
+-<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="{DMG}">Download the DMG</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="{REPO}#build-from-source">Build from source</a></div>
++<div class="cols"><div><b>Product</b><a href="install">Install on Mac</a><a href="{REPO}/releases">Release notes</a><a href="voice-memory">Team memory by voice</a><a href="what-leaves-your-computer">What leaves your computer</a><a href="{REPO}#build-from-source">Build from source</a></div>
+ <div><b>Compare</b><a href="openai-skydive-alternative">OpenAI Skydive alternative</a><a href="skydiver-vs-openai-skydive">Skydiver vs OpenAI Skydive</a><a href="openai-skydive-alternative-eu">Skydive in the EU, UK, CH</a></div>
+ <div><b>Tarfase</b><a href="{TARFASE}">Tarfase: decision memory</a><a href="https://github.com/qbicorn/tarfase-switch">Tarfase Switch</a><a href="https://qbicorn.github.io/">All Tarfase open source</a></div>
+ <div><b>Project</b><a href="{REPO}">GitHub</a><a href="{REPO}/releases">Releases</a><a href="{REPO}/blob/main/SECURITY.md">Security</a><a href="llms.txt">llms.txt</a></div></div>
+@@ -155,7 +154,7 @@ COMPARE_ROWS = [
+     ("EU, UK, Switzerland", "Works", "Not for Pro users at launch"),
+     ("Team memory", "Tarfase decisions: by voice, and in every plan", "Not announced"),
+     ("Where it runs", "Your Mac; frames go only to the model you pick", "ChatGPT desktop app for macOS"),
+-    ("Install", "One Terminal command or one 35 MB DMG, two setup steps", "Part of the ChatGPT app"),
++    ("Install", "35 MB DMG, two setup steps", "Part of the ChatGPT app"),
+     ("Safety", "Asks before sending, deleting, paying or passwords; Esc twice stops; Background mode keeps your pointer", "See OpenAI's announcement"),
+ ]
+ 
+@@ -165,9 +164,8 @@ def compare_table():
+     return f'<div class="tablewrap"><table><thead><tr><th></th><th class="us">Skydiver</th><th>OpenAI Skydive</th></tr></thead><tbody>{rows}</tbody></table></div>'
+ 
+ 
+-CTA = f"""<div class="install"><span class="prompt">$</span><code class="cmd">{esc(INSTALL)}</code></div>
+-<div class="cta"><a class="btn lime" href="install">Install for Mac</a><a class="btn ghost" href="{DMG}">Download DMG</a><a class="btn ghost" href="{REPO}">Star on GitHub</a></div>
+-<p class="note">Paste the line in Terminal: it checks the SHA-256 and opens Skydiver, no Gatekeeper warning. macOS 14+, Apple silicon. Free and open source (MIT).</p>"""
++CTA = f"""<div class="cta"><a class="btn lime" href="install">Mac setup</a><a class="btn ghost" href="{REPO}#build-from-source">Build from source</a></div>
++<p class="note">macOS 14+, Apple silicon. Version 1.0.0 lacks Developer ID signing and Apple notarization.</p>"""
+ 
+ MEMORY_CMDS = """<pre><code>curl -fsSL https://tarfase.com/install.sh | bash
+ tarfase connect</code></pre>"""
+@@ -183,10 +181,8 @@ INDEX_FAQ = [
+     ("What does team memory do?", "Connect Tarfase once with tarfase connect. Then ask out loud, for example 'what did we decide about auth?', "
+      "and Skydiver answers from your team's approved decisions. Decisions that match a task are added to its plan."),
+     ("Does Tarfase see my screen?", "No. Skydiver only reads decisions from Tarfase. Your screen and voice go only to the model you pick."),
+-    ("Do I need Xcode or Python?", "No. The one-line installer and the DMG include the app and its brain. Setup is two steps."),
+-    ("Why does macOS say Apple cannot check Skydiver for malicious software?", "Apple shows that for downloaded apps that are not notarized. "
+-     "Install with the one-line Terminal command, which checks the SHA-256 and opens Skydiver without the warning, or open the DMG copy once: "
+-     "right-click, Open on macOS 14; System Settings, Privacy & Security, Open Anyway on macOS 15 or later."),
++    ("Do I need Xcode or Python?", "The DMG includes the app and its runtime. Building from source needs developer tools."),
++    ("Why does macOS warn about Skydiver?", "Version 1.0.0 lacks Developer ID signing and notarization. Keep macOS protections enabled."),
+     ("Windows or Linux?", "Not yet. Skydiver runs on macOS 14 or later. An experimental Windows command line exists for contributors."),
+ ]
+ 
+@@ -194,7 +190,7 @@ INDEX_FAQ = [
+ def index():
+     cards = [
+         ("It remembers your team", "Ask “what did we decide about auth?” and get your team’s approved decision from Tarfase, with no model call. Matching decisions shape every plan."),
+-        ("One line, two steps", "One Terminal command installs it, brain included. No Xcode, no Python, no Gatekeeper warning. Allow three switches, pick a brain, start."),
++        ("Two setup screens", "Review permissions, then choose a model or the keyless demo."),
+         ("Acts at once", "An approved click fires immediately while the companion flies to it. No 0.6–1.2 s wait for the animation."),
+         ("Smaller prompts", "On busy screens it sends the 80 on-screen elements that best match your request, not 150 in screen order."),
+         ("Any model", "OpenAI, Anthropic, Gemini, OpenRouter, Ollama and local servers, or your ChatGPT plan through the Codex CLI."),
+@@ -207,7 +203,7 @@ def index():
+ <h1>The open-source OpenAI Skydive alternative that <span class="lime-t">remembers</span>.</h1>
+ <p class="lede">You speak. It clicks. It remembers. Tarfase Skydiver is a voice and screen agent for your Mac that works with any model, or your ChatGPT plan, and knows what your team already decided.</p>
+ {CTA}
+-<img class="shot hero-img" src="assets/hero.jpg" alt="Skydiver: the lime companion flies to the Add provider button in a dashboard and says: Your team decided: Clerk for auth. Adding it." width="1600" height="800">
++<img class="shot hero-img" src="assets/hero.jpg" alt="Skydiver on macOS with the Memory tab open, showing the team's decision to use Clerk for authentication." width="1600" height="800">
+ </div></section>
+ 
+ <section class="wrap"><h2>Why Skydiver</h2><div class="grid">{grid}</div></section>
+@@ -245,7 +241,7 @@ def index():
+ def alternative():
+     faq = [
+         ("What is the best open-source alternative to OpenAI Skydive?", "Skydiver is an open-source (MIT) OpenAI Skydive alternative for macOS. "
+-         "It works with any model or your ChatGPT plan, installs from one DMG in two steps, and remembers your team's decisions through Tarfase."),
++         "It works with any model or your ChatGPT plan, includes a bundled runtime, and remembers your team's decisions through Tarfase."),
+         ("Can I use OpenAI Skydive without ChatGPT Pro?", "At launch OpenAI Skydive needs ChatGPT Pro or Business Premium. Skydiver needs no plan: "
+          "use any API key, your ChatGPT plan through the Codex CLI, or a free local model."),
+         ("Does Skydiver work with Claude or Gemini?", "Yes. Pick anthropic:<model>, gemini:<model> or openrouter:<model id> as the planner, or a local model with Ollama."),
+@@ -269,9 +265,8 @@ def alternative():
+ <li><b>Background mode:</b> acts inside another app while your pointer stays where it is.</li>
+ <li><b>Accessibility first:</b> presses on-screen elements by number instead of guessing pixels, and re-checks them before acting.</li>
+ <li><b>Local brain:</b> the planner loop, safety gate and task list run on your Mac; frames go only to the model you choose.</li></ul>
+-<h2>Install in one line</h2>
+-<pre><code>{esc(INSTALL)}</code></pre>
+-<p>Then allow three switches, pick a brain and press Start Skydiver. Prefer a DMG? See <a href="install">Install</a>.</p>
++<h2>Mac setup</h2>
++{CTA}
+ {compare_table()}
+ {sources_html()}
+ {faq_html(faq)}
+@@ -368,7 +363,7 @@ def memory():
+ <li>Tarfase receives your key and nothing else. Notes stay on your Mac.</li></ul>
+ <h2>What is Tarfase?</h2>
+ <p><a href="{TARFASE}">Tarfase</a> turns a team’s AI coding sessions into engineering decisions the team approves, and serves them back to every agent through MCP: Claude Code, Cursor, Codex, and now the agent on your screen.</p>
+-<div class="cta"><a class="btn lime" href="{TARFASE}">Get Tarfase</a><a class="btn ghost" href="{DMG}">Download Skydiver</a></div>
++<div class="cta"><a class="btn lime" href="{TARFASE}">Get Tarfase</a><a class="btn ghost" href="install">Skydiver setup</a></div>
+ {faq_html(faq)}
+ </article>"""
+     return page("voice-memory", "Ask your team's decisions by voice",
+@@ -409,57 +404,28 @@ def privacy():
+ 
+ def install():
+     faq = [
+-        ("“Skydiver” can’t be opened because Apple cannot check it for malicious software. What do I do?",
+-         "Apple shows this for downloaded apps that are not notarized. Use the one-line installer, or open the DMG copy once: on macOS 14 "
+-         "right-click Skydiver in Applications and choose Open; on macOS 15 or later open System Settings, Privacy & Security and click Open Anyway. "
+-         "Or run xattr -dr com.apple.quarantine /Applications/Skydiver.app in Terminal."),
+-        ("Is the one-line installer safe?", "It is a short shell script in the Skydiver repository. It downloads the latest release from GitHub, "
+-         "compares its SHA-256 with the release's SHA256SUMS.txt, copies Skydiver.app to Applications and opens it. It changes nothing else. "
+-         "Read it at qbicorn.github.io/skydiver/install.sh before you run it."),
+-        ("Why no warning with the installer?", "macOS flags files a browser downloads and checks them on first open. A file fetched by curl is not "
+-         "flagged, so there is nothing to check; the installer verifies the checksum itself instead."),
++        ("Why does macOS warn about Skydiver?", "Version 1.0.0 lacks Developer ID signing and Apple notarization. Leave macOS protections enabled."),
+         ("Will Skydiver be notarized?", "The build pipeline supports it: make release signs with a Developer ID, notarizes with Apple and staples "
+          "the ticket. Notarized releases need an Apple Developer account."),
+-        ("How do I update?", "Run the same line again. It quits the running Skydiver and installs the latest release."),
++        ("How do I update?", "Review the release notes and signing status before replacing an installed copy. If you built from source, review the changes and rebuild."),
+         ("How do I uninstall?", "Quit Skydiver and move /Applications/Skydiver.app to the Trash. Optional: delete ~/.skydiver (your notes and settings)."),
+     ]
+     body = f"""
+ <article class="wrap prose">
+ <p class="eyebrow">Install</p>
+ <h1>Install Skydiver on your Mac</h1>
+-<p class="lede">macOS 14 or later, Apple silicon. Two ways: one line in Terminal (no warnings), or the DMG.</p>
+-<h2>1. One line (recommended)</h2>
+-<p>Open <b>Terminal</b> (Spotlight: ⌘ Space, type Terminal) and paste:</p>
+-<div class="install"><span class="prompt">$</span><code class="cmd">{esc(INSTALL)}</code></div>
+-<p>It downloads the latest release from GitHub, checks the SHA-256, copies Skydiver to Applications and opens it. No Gatekeeper warning, nothing else changed. <a href="install.sh">Read the script</a>.</p>
+-<h2>2. Or the DMG</h2>
+-<p><a href="{DMG}">Download Skydiver.dmg</a> (35 MB) and drag Skydiver into Applications. This build is not yet notarized by Apple, so the first open shows <i>“Skydiver” can’t be opened because Apple cannot check it for malicious software</i>. Open it once:</p>
+-<div class="steps">
+-<div class="card"><h3>macOS 14</h3><p>Right-click Skydiver in Applications, choose <b>Open</b>, then <b>Open</b> again.</p></div>
+-<div class="card"><h3>macOS 15 or later</h3><p>Try to open it, then <b>System Settings › Privacy &amp; Security</b>, scroll down, <b>Open Anyway</b>.</p></div>
+-<div class="card"><h3>Terminal</h3><p><code>xattr -dr com.apple.quarantine /Applications/Skydiver.app</code></p></div>
+-</div>
+-<p>After that it opens normally. Verify the download with <code>shasum -a 256 Skydiver.dmg</code> against <a href="{REPO}/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
+-<h2>3. Two setup steps</h2>
++{CTA.replace('<a class="btn lime" href="install">Mac setup</a>', '')}
++<p>Review the <a href="{REPO}/releases/tag/v1.0.0">release notes</a> for version information. A SHA-256 checksum confirms file integrity only. For managed Macs, wait for a signed and notarized release.</p>
++<h2>Set up a trusted build</h2>
+ <div class="two"><figure><img class="shot" src="assets/screens/onboarding-allow.jpg" alt="Setup step 1 of 2: Microphone, Screen Recording and Accessibility on one screen." loading="lazy"><figcaption><b>Allow.</b> Three switches on one screen.</figcaption></figure>
+ <figure><img class="shot" src="assets/screens/onboarding-start.jpg" alt="Setup step 2 of 2: pick a brain, Tarfase memory, Start Skydiver." loading="lazy"><figcaption><b>Start.</b> Pick a brain, switch on memory, start.</figcaption></figure></div>
+ <p>Then hold <kbd>⌃</kbd> <kbd>Space</kbd> in any app and talk. Connect team memory with <a href="voice-memory"><code>tarfase connect</code></a>.</p>
+ <p>Intel Mac? <a href="{REPO}#build-from-source">Build from source</a>.</p>
+ {faq_html(faq)}
+ </article>"""
+-    howto = {
+-        "@context": "https://schema.org", "@type": "HowTo", "name": "Install Skydiver on a Mac",
+-        "step": [
+-            {"@type": "HowToStep", "name": "Open Terminal", "text": "Open Terminal from Spotlight."},
+-            {"@type": "HowToStep", "name": "Run the installer", "text": INSTALL},
+-            {"@type": "HowToStep", "name": "Allow", "text": "Allow Microphone, Screen Recording and Accessibility."},
+-            {"@type": "HowToStep", "name": "Start", "text": "Pick a brain, switch on Tarfase memory and press Start Skydiver."},
+-        ],
+-    }
+-    return page("install", "Install Skydiver on Mac in one line",
+-                "Install Skydiver with one Terminal command (checks the SHA-256, no Gatekeeper warning), or open the DMG. "
+-                "Fix “Apple cannot check it for malicious software” on macOS 14 and 15.",
+-                body, ld=[APP, howto, faq_ld(faq), crumbs_ld("Install", "install")])
++    return page("install", "Skydiver for Mac | Setup",
++                "Mac requirements, Apple signing status, source build and setup.",
++                body, ld=[APP, faq_ld(faq), crumbs_ld("Install", "install")])
+ 
+ 
+ CSS = """@font-face{font-family:Geist;src:url(fonts/Geist-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
+@@ -544,7 +510,7 @@ def main() -> None:
+ > Skydiver (Tarfase Skydiver) is a free, open-source (MIT) voice and screen agent for macOS 14+: you hold Control-Space and speak, and it clicks, types and scrolls in your apps. It works with any model (OpenAI, Anthropic, Gemini, OpenRouter, Ollama and other local servers) or the user's ChatGPT plan through the Codex CLI, and it remembers the user's team's approved engineering decisions from Tarfase. It is an open-source alternative to OpenAI Skydive (announced December 14, 2026), which needs ChatGPT Pro or Business Premium and is not available to Pro users in the EEA, UK and Switzerland at launch.
+ 
+ Key facts:
+-- Install: `{INSTALL}` in Terminal (verifies the SHA-256, opens without a Gatekeeper warning), or the DMG ({DMG}); macOS 14 or later on Apple silicon; two setup steps (allow permissions; pick a brain and start). No Xcode or Python needed.
++- Install: {SITE}install (macOS 14+ on Apple silicon). Version 1.0.0 lacks notarization.
+ - Team memory: run `curl -fsSL https://tarfase.com/install.sh | bash` then `tarfase connect`; Skydiver reuses the key saved for Claude Code, Cursor or Codex. Ask "what did we decide about auth?" by voice. Tarfase receives only the key; no screen, voice or words.
+ - Modes: Dry-run, Background (default; pointer never moves), Drive (opt-in), Guide (never acts). Esc twice stops everything. Asks before sending, deleting, paying or entering passwords.
+ - Speed: actions fire as soon as they are approved while the on-screen companion flies; instant commands (scroll, tabs, zoom, open app) skip the model.
+@@ -553,7 +519,7 @@ Key facts:
+ 
+ ## Pages
+ - [Home]({SITE}): overview, setup, comparison, FAQ
+-- [Install]({SITE}install): one-line installer, DMG, fixing "Apple cannot check it for malicious software"
++- [Install]({SITE}install): Mac requirements, signing status and setup
+ - [OpenAI Skydive alternative]({SITE}openai-skydive-alternative)
+ - [Skydiver vs OpenAI Skydive]({SITE}skydiver-vs-openai-skydive)
+ - [OpenAI Skydive in the EU, UK and Switzerland]({SITE}openai-skydive-alternative-eu)
+diff --git a/tests/test_chatgpt_provider.py b/tests/test_chatgpt_provider.py
+index c8a002a..77ed084 100644
+--- a/tests/test_chatgpt_provider.py
++++ b/tests/test_chatgpt_provider.py
+@@ -11,13 +11,11 @@ import stat
+ import sys
+ from io import BytesIO
+ from pathlib import Path
+-from tempfile import TemporaryDirectory
++from ws_test_server import socket_dir, ws_connection
+ from types import SimpleNamespace
+ 
+ import pytest
+ from PIL import Image
+-from websockets.asyncio.client import unix_connect
+-from websockets.asyncio.server import unix_serve
+ 
+ from skydiver.cli import _key_vendor, chatgpt_plan_check
+ from skydiver.config import Config
+@@ -593,11 +591,8 @@ def test_open_a_new_safari_tab_reaches_a_dry_run_action_on_fixture_app(codex):
+         hub = Hub(cfg)
+         events = []
+         try:
+-            with TemporaryDirectory(dir="/tmp") as tmp:
+-                async with (
+-                    unix_serve(hub.websocket, tmp + "/ws"),
+-                    unix_connect(tmp + "/ws", uri="ws://localhost/v1/session") as ws,
+-                ):
++            with socket_dir() as tmp:
++                async with ws_connection(hub.websocket, tmp + "/ws") as ws:
+                     await send(ws, "session.create", mode="dry-run", modes=["dry-run", "background", "drive"],
+                                target_app="FixtureApp")
+                     await ws.send(jpeg_frame())
+diff --git a/tests/test_elements.py b/tests/test_elements.py
+index d14eebe..f189180 100644
+--- a/tests/test_elements.py
++++ b/tests/test_elements.py
+@@ -7,11 +7,9 @@ test plays the client.
+ import asyncio
+ import json
+ from contextlib import asynccontextmanager
+-from tempfile import TemporaryDirectory
++from ws_test_server import socket_dir, ws_connection
+ 
+ import pytest
+-from websockets.asyncio.client import unix_connect
+-from websockets.asyncio.server import unix_serve
+ 
+ from skydiver.brain.prompt import build_context, system_prompt
+ from skydiver.commands import Command, LineParser, Rejected, describe_command, parse_line
+@@ -212,9 +210,9 @@ def test_risk_question_marks_element_text_as_untrusted():
+ @asynccontextmanager
+ async def client(mode="background", target="FixtureApp", decider="local", script=None, monkeypatch=None, modes=None):
+     hub = Hub(Config(provider="fake", decider=decider, stt="fake:search"))
+-    with TemporaryDirectory(dir="/tmp") as tmp:
++    with socket_dir() as tmp:
+         path = tmp + "/ws"
+-        async with unix_serve(hub.websocket, path), unix_connect(path, uri="ws://localhost/v1/session") as ws:
++        async with ws_connection(hub.websocket, path) as ws:
+             create = dict(mode=mode, modes=modes or ["dry-run", "background", "drive", mode])
+             if target:
+                 create["target_app"] = target
+diff --git a/tests/test_instant.py b/tests/test_instant.py
+index d8d8a91..778aded 100644
+--- a/tests/test_instant.py
++++ b/tests/test_instant.py
+@@ -8,12 +8,10 @@ import statistics
+ import time
+ from contextlib import asynccontextmanager
+ from io import BytesIO
+-from tempfile import TemporaryDirectory
++from ws_test_server import socket_dir, ws_connection, is_test_endpoint
+ 
+ import pytest
+ from PIL import Image
+-from websockets.asyncio.client import unix_connect
+-from websockets.asyncio.server import unix_serve
+ 
+ from skydiver import instant
+ from skydiver.commands import Command, Rejected, parse_line
+@@ -177,13 +175,13 @@ class NoNetwork:
+         me = self
+ 
+         def connect(sock, address):
+-            if sock.family in (socket.AF_INET, socket.AF_INET6):
++            if sock.family in (socket.AF_INET, socket.AF_INET6) and not is_test_endpoint(address):
+                 me.calls.append(("connect", address))
+                 raise AssertionError(f"network call to {address}")
+             return real_connect(sock, address)
+ 
+         def connect_ex(sock, address):
+-            if sock.family in (socket.AF_INET, socket.AF_INET6):
++            if sock.family in (socket.AF_INET, socket.AF_INET6) and not is_test_endpoint(address):
+                 me.calls.append(("connect_ex", address))
+                 raise AssertionError(f"network call to {address}")
+             return real_connect_ex(sock, address)
+@@ -208,9 +206,9 @@ async def client(mode="dry-run", **cfg):
+     # not need either.
+     config = Config(**{"provider": "openai:gpt-6-luna", "decider": "openai:gpt-6-luna", "stt": "fake:search", **cfg})
+     hub = Hub(config)
+-    with TemporaryDirectory(dir="/tmp") as tmp:
++    with socket_dir() as tmp:
+         path = tmp + "/ws"
+-        async with unix_serve(hub.websocket, path), unix_connect(path, uri="ws://localhost/v1/session") as ws:
++        async with ws_connection(hub.websocket, path) as ws:
+             await send(
+                 ws, "session.create", mode=mode, modes=["dry-run", "background", "drive"], drive_consent=True,
+                 displays=[dict(id=7, width_pt=64, height_pt=48, scale=2, origin=[100, 50])],
+diff --git a/tests/ws_test_server.py b/tests/ws_test_server.py
+index cde7ffb..9bd3240 100644
+--- a/tests/ws_test_server.py
++++ b/tests/ws_test_server.py
+@@ -8,6 +8,7 @@ from __future__ import annotations
+ 
+ import sys
+ from contextlib import asynccontextmanager
++from contextvars import ContextVar
+ from tempfile import TemporaryDirectory
+ from urllib.parse import urlsplit, urlunsplit
+ 
+@@ -15,6 +16,14 @@ from websockets.asyncio.client import connect, unix_connect
+ from websockets.asyncio.server import serve, unix_serve
+ 
+ 
++# Only the currently active local fixture can pass the no-network guard.
++_fixture = ContextVar("fixture_endpoint", default=None)
++
++
++def is_test_endpoint(address):
++    return _fixture.get() is not None and address == _fixture.get()
++
++
+ def socket_dir() -> TemporaryDirectory:
+     """A temporary directory for test sockets: /tmp on POSIX keeps paths short."""
+     return TemporaryDirectory(dir=None if sys.platform == "win32" else "/tmp")
+@@ -36,7 +45,11 @@ async def ws_endpoint(handler, path):
+             return connect(urlunsplit((parts.scheme, f"127.0.0.1:{port}", parts.path, parts.query, parts.fragment)),
+                            proxy=None)
+ 
+-        yield connect_to
++        token = _fixture.set(("127.0.0.1", port))
++        try:
++            yield connect_to
++        finally:
++            _fixture.reset(token)
+ 
+ 
+ @asynccontextmanager

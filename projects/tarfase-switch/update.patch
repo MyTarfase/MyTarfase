@@ -1,0 +1,147 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index b9f1772..c9f2c32 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -18,9 +18,9 @@ jobs:
+     permissions:
+       contents: read
+     steps:
+-      - uses: actions/checkout@v4
+-      - uses: pnpm/action-setup@v4
+-      - uses: actions/setup-node@v4
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+         with:
+           node-version-file: .node-version
+           cache: pnpm
+diff --git a/README.md b/README.md
+index 010b13c..396f62c 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,5 @@
+ <p align="center">
+-  <img src="src-tauri/icons/128x128@2x.png" width="104" alt="Tarfase Switch logo" />
++  <img src="docs/images/hero.png" width="100%" alt="Tarfase Switch showing OpenRouter selected for Claude Code. Manage API keys and MCP servers across 19 coding tools." />
+ </p>
+ 
+ <h1 align="center">Tarfase Switch</h1>
+@@ -23,10 +23,6 @@
+   <a href="docs/tarfase.md">Tarfase guide</a>
+ </p>
+ 
+-<p align="center">
+-  <img src="docs/images/main.png" width="900" alt="Tarfase Switch main window: Claude Code providers list with OpenRouter in use, dark theme" />
+-</p>
+-
+ ---
+ 
+ **Tarfase Switch** is a free, open-source (MIT) desktop app for **Claude Code, Claude Desktop, Codex, Gemini CLI, OpenCode, Grok Build, Kimi Code, DeepSeek Harness, GitHub Copilot CLI** and 10 more AI coding tools. Pick a provider preset, paste your key and switch in one click: no more hand-editing JSON, TOML, YAML or `.env` files. It also connects every tool to the [**Tarfase Decisions Network**](https://tarfase.com), so each agent session starts with your team's approved decisions instead of from zero.
+@@ -76,11 +72,7 @@ Get the latest build from **[Releases](https://github.com/qbicorn/tarfase-switch
+ | Windows 10+ | Build from source (installers coming soon) |
+ | Linux (glibc 2.35+, WebKitGTK 4.1) | Build from source (packages coming soon) |
+ 
+-> **macOS first launch:** the app is not notarized by Apple yet. If macOS says it "cannot be opened", right-click **Tarfase Switch** in Applications and choose **Open**, or run:
+->
+-> ```bash
+-> xattr -dr com.apple.quarantine "/Applications/Tarfase Switch.app"
+-> ```
++> **Mac release status** — The v1.0.0 DMG and updater lack a Developer ID signature and Apple notarization. If macOS blocks launch, leave its protections enabled. Developers can [build from source](#build-from-source). For managed Macs, wait for a signed and notarized release.
+ 
+ ## Quick start
+ 
+@@ -184,7 +176,7 @@ git clone https://github.com/qbicorn/tarfase-switch.git
+ cd tarfase-switch
+ pnpm install
+ pnpm dev         # run the app with hot reload
+-pnpm build       # build installers into src-tauri/target/release/bundle
++pnpm build       # local build only, not a public release
+ pnpm test:unit   # frontend tests
+ ```
+ 
+diff --git a/scripts/release-macos.sh b/scripts/release-macos.sh
+new file mode 100755
+index 0000000..2cd59bf
+--- /dev/null
++++ b/scripts/release-macos.sh
+@@ -0,0 +1,55 @@
++#!/bin/bash
++# Run from a clean checkout after pnpm install --frozen-lockfile.
++# Builds locally and submits the DMG to Apple. Does not publish to GitHub.
++set -euo pipefail
++cd "$(dirname "$0")/.."
++export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
++fail() { printf '%s\n' "$*" >&2; exit 1; }
++id="${APPLE_SIGNING_IDENTITY:-}"
++[[ "$id" == "Developer ID Application: "* ]] || fail "Set APPLE_SIGNING_IDENTITY to a Developer ID Application identity."
++security find-identity -v -p codesigning | grep -Fq "\"$id\"" || fail "No matching Developer ID identity with a private key."
++: "${TAURI_SIGNING_PRIVATE_KEY:?Set the existing Tauri updater signing key in your environment}"
++# Tauri notarizes the app before it makes the DMG and updater.
++: "${APPLE_ID:?Set the notarization Apple ID}"
++: "${APPLE_PASSWORD:?Set an app-specific password in your secure environment}"
++: "${APPLE_TEAM_ID:?Set your Apple Developer team ID}"
++[[ "$id" == *"($APPLE_TEAM_ID)" ]] || fail "Team ID does not match the signing identity."
++profile="${TARFASE_NOTARY_PROFILE:-tarfase-switch}"
++xcrun notarytool history --keychain-profile "$profile" >/dev/null
++for arch in aarch64-apple-darwin x86_64-apple-darwin; do
++  rustup target list --installed | grep -qx "$arch" || fail "Install target $arch for the pinned Rust toolchain."
++done
++pnpm tauri build --target universal-apple-darwin --bundles app,dmg
++root="${CARGO_TARGET_DIR:-src-tauri/target}/universal-apple-darwin/release/bundle"
++cd "$root"
++app="macos/Tarfase Switch.app"
++version="$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
++dmg="dmg/Tarfase Switch_${version}_universal.dmg"
++[[ -f "$dmg" && -s "$app.tar.gz" && -s "$app.tar.gz.sig" ]] || fail "Missing release artifact. Check Tauri bundle output names."
++verify_app() {
++  codesign --verify --strict --deep --all-architectures "$1"
++  codesign -dv --verbose=4 "$1" 2>&1 | grep -Fxq "Authority=$id" || fail "Unexpected signer"
++  lipo -verify_arch arm64 x86_64 "$1/Contents/MacOS/tarfase-switch"
++  xcrun stapler validate "$1"
++  spctl --assess --type execute -vv "$1"
++}
++verify_app "$app"
++tmp="$(mktemp -d)"
++trap 'rm -rf "$tmp"' EXIT
++tar -xzf "$app.tar.gz" -C "$tmp"
++verify_app "$tmp/Tarfase Switch.app"
++cmp "$app/Contents/MacOS/tarfase-switch" "$tmp/Tarfase Switch.app/Contents/MacOS/tarfase-switch"
++codesign --force --timestamp --sign "$id" "$dmg"
++xcrun notarytool submit "$dmg" --keychain-profile "$profile" --wait --output-format plist > "$tmp/result.plist"
++[[ "$(plutil -extract status raw "$tmp/result.plist")" == Accepted ]] || fail "Apple did not accept the disk image. Check notarytool history."
++xcrun stapler staple "$dmg"
++xcrun stapler validate "$dmg"
++spctl --assess --type open --context context:primary-signature -vv "$dmg"
++out="$(mktemp -d "$PWD/release.XXXXXXXX")"
++cp "$dmg" "$out/Tarfase.Switch_${version}_universal.dmg"
++cp "$app.tar.gz" "$out/Tarfase.Switch_universal.app.tar.gz"
++cp "$app.tar.gz.sig" "$out/Tarfase.Switch_universal.app.tar.gz.sig"
++cd "$out"
++shasum -a 256 ./*.dmg ./*.tar.gz ./*.sig > SHA256SUMS.txt
++shasum -a 256 -c SHA256SUMS.txt
++echo "Verified files in $out. Check the updater signature and create latest.json for this version before publishing."
+diff --git a/src-tauri/src/copilot_config.rs b/src-tauri/src/copilot_config.rs
+index 69a705f..d1cfeb2 100644
+--- a/src-tauri/src/copilot_config.rs
++++ b/src-tauri/src/copilot_config.rs
+@@ -1952,6 +1952,7 @@ mod tests {
+     }
+ 
+     #[test]
++    #[serial]
+     fn launch_clears_every_byok_variable_and_selects_the_card_model() {
+         let launch = prepare_launch("deepseek", &card()).unwrap();
+         assert!(launch.byok);
+diff --git a/src-tauri/src/services/s3.rs b/src-tauri/src/services/s3.rs
+index 2b83538..1dac388 100644
+--- a/src-tauri/src/services/s3.rs
++++ b/src-tauri/src/services/s3.rs
+@@ -700,7 +700,7 @@ mod tests {
+         let creds = test_creds("https://oss-cn-chengdu.aliyuncs.com/", "cn-chengdu", "ccs");
+         assert_eq!(
+             build_object_url(&creds, "tarfase-switch-sync/db.sql"),
+-            "https://ccs.oss-cn-chengdu.aliyuncs.com/cc-switch-sync/db.sql"
++            "https://ccs.oss-cn-chengdu.aliyuncs.com/tarfase-switch-sync/db.sql"
+         );
+         assert_eq!(
+             build_bucket_url(&creds),
