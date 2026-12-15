@@ -1,0 +1,76 @@
+diff --git a/src/skydiver/memory/tarfase.py b/src/skydiver/memory/tarfase.py
+index da8a3d9..47bcdde 100644
+--- a/src/skydiver/memory/tarfase.py
++++ b/src/skydiver/memory/tarfase.py
+@@ -13,6 +13,7 @@ import json
+ import os
+ import re
+ import time
++import tomllib
+ from dataclasses import dataclass, field
+ from pathlib import Path
+ from typing import Any
+@@ -134,12 +135,17 @@ def _from_json_servers(path: Path) -> str | None:
+ 
+ 
+ def _from_codex(path: Path) -> str | None:
++    # Codex accepts both inline headers and Switch's nested TOML table.
+     try:
+-        text = path.read_text(encoding="utf-8")
+-    except OSError:
++        with path.open("rb") as f:
++            headers = tomllib.load(f)["mcp_servers"]["tarfase"]["http_headers"]
++    except (OSError, ValueError, KeyError, TypeError):
+         return None
+-    m = re.search(r"\[mcp_servers\.tarfase\](.*?)(?:\n\[|\Z)", text, re.S)
+-    return _bearer(m.group(1)) if m else None
++    if isinstance(headers, dict):
++        for name, value in headers.items():
++            if name.lower() == "authorization":
++                return _bearer(value)
++    return None
+ 
+ 
+ def find_key(mode: str = "auto", home: Path | None = None, env: dict | None = None) -> tuple[str | None, str]:
+diff --git a/tests/test_memory.py b/tests/test_memory.py
+index 5860ebb..5e0cfcb 100644
+--- a/tests/test_memory.py
++++ b/tests/test_memory.py
+@@ -54,6 +54,37 @@ def test_find_key_codex_and_claude_projects(tmp_path):
+     assert find_key("auto", home=tmp_path, env={}) == (key, "tarfase connect (Claude Code)")
+ 
+ 
++def test_codex_switch_nested_headers(tmp_path):
++    key = "tfk_" + "synthetic" * 3
++    (tmp_path / ".codex").mkdir()
++    config = tmp_path / ".codex" / "config.toml"
++    config.write_text(
++        '[mcp_servers]\n\n[mcp_servers.tarfase]\nurl = "https://mcp.tarfase.com/mcp"\n\n'
++        f'[mcp_servers.tarfase.http_headers]\nAuthorization = "Bearer {key}"\n'
++    )
++    assert find_key("auto", home=tmp_path, env={}) == (key, "tarfase connect (Codex)")
++    assert find_key("off", home=tmp_path, env={}) == (None, "off")
++    assert find_key("key", home=tmp_path, env={}) == (None, "none")
++
++
++def test_codex_reads_only_tarfase_authorization(tmp_path):
++    key = "tfk_" + "synthetic" * 3
++    (tmp_path / ".codex").mkdir()
++    config = tmp_path / ".codex" / "config.toml"
++    for body in (
++        f'[mcp_servers.tarfase]\n# Authorization = "Bearer {key}"',
++        f'[mcp_servers.tarfase]\nhttp_headers = {{ Other = "{key}" }}',
++        f'[mcp_servers.other.http_headers]\nAuthorization = "Bearer {key}"',
++        f'[mcp_servers.tarfase]\nhttp_headers = "Bearer {key}"',
++        f'[mcp_servers.tarfase]\nhttp_headers = {{ Authorization = "Bearer {key}"',
++        'mcp_servers = 42',
++    ):
++        config.write_text(body)
++        assert find_key("auto", home=tmp_path, env={}) == (None, "none")
++    config.write_text(f'[mcp_servers.tarfase.http_headers]\nauthorization = "Bearer {key}"')
++    assert find_key("auto", home=tmp_path, env={})[0] == key
++
++
+ def test_relevant_ranks_by_request_and_stays_empty_without_overlap(monkeypatch):
+     monkeypatch.setenv("TARFASE_API_KEY", "tfk_" + "d" * 20)
+     m = memory_with(SAMPLE)

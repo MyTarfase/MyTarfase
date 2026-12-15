@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "answers": [
+    {
+      "id": 1,
+      "answer": "B",
+      "why": "Scope beats recency. A sandbox idea can be useful without replacing a team decision."
+    },
+    {
+      "id": 2,
+      "answer": "C",
+      "why": "Removing names does not make the logs public examples. The provider rule is scoped to the data."
+    },
+    {
+      "id": 3,
+      "answer": "A",
+      "why": "Approval of a release and approval to send a message are different decisions. Scheduling it also authorizes delivery."
+    },
+    {
+      "id": 4,
+      "answer": "C",
+      "why": "A saved configuration and a plausible answer are weak evidence. Verify which source actually supplied the record."
+    },
+    {
+      "id": 5,
+      "answer": "B",
+      "why": "Exactly 300 is not above 300. Even a qualifying streak would start a review, not authorize a migration."
+    },
+    {
+      "id": 6,
+      "answer": "A",
+      "why": "A local parser can miss a valid nested table. This case is based on a real Switch and Skydiver interoperability test. No production key is needed."
+    }
+  ]
+}

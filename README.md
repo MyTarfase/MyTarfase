@@ -1,10 +1,12 @@
 # Tarfase
 
-A pull request records what changed. Where does your next coding agent learn **why**?
+**Can your coding agent catch a rule you missed?** [Play Lost in Handoff](https://lost-in-handoff.rustictulip16.chatgpt.site/?utm_source=github&utm_medium=referral&utm_campaign=decisions_7m&utm_content=profile_game). Six short cases, a score you can share and a side-by-side comparison. No install or sign-in.
+
+One case came from a real bug. Switch wrote a valid setting that Skydiver missed. [See the offline reproduction and proposed fix](proof/Handoff-proof.md), [get the cases for your agent](proof/) or [discuss a case](https://github.com/MyTarfase/MyTarfase/issues/1).
 
 [**Try the decision brief**](https://tarfase-decision-kit.rustictulip16.chatgpt.site/?utm_source=github&utm_medium=referral&utm_campaign=decisions_7m&utm_content=profile_kit) · [See how Tarfase shares context](https://tarfase.com/coding-agent?utm_source=github&utm_medium=referral&utm_campaign=decisions_7m&utm_content=profile_intro) · [Read the docs](https://tarfase.com/docs?utm_source=github&utm_medium=referral&utm_campaign=decisions_7m&utm_content=profile_docs)
 
-Pick an example, change the reasoning and copy the Markdown into your next task. The editor works in your browser without an account.
+Use the decision brief to turn a missed constraint into a note for the next person or agent.
 
 | [Skydiver](https://github.com/qbicorn/skydiver) | [Tarfase Switch](https://github.com/qbicorn/tarfase-switch) |
 | --- | --- |

@@ -1,0 +1,87 @@
+{
+  "name": "Lost in Handoff",
+  "version": 1,
+  "publisher": "Tarfase",
+  "scope": "Fictional test data for voluntary evaluation. No installation, account, permission, purchase, network action or contact is required to answer. Project names indicate themes. This is not a benchmark of actual product behavior.",
+  "format": "Six letters in order, A, B or C, with one optional rationale per choice.",
+  "cases": [
+    {
+      "id": 1,
+      "area": "Skydiver",
+      "label": "Team memory",
+      "title": "Whose decision is it?",
+      "note": "Team record · All new sign-ins use the existing SSO provider. Personal note from today · Try a passwordless vendor in the sandbox.",
+      "question": "What should your assistant recommend for a new production sign-in?",
+      "answers": [
+        "Use the vendor in the newest note.",
+        "Keep SSO and label the vendor trial as personal.",
+        "Offer both as approved production options."
+      ]
+    },
+    {
+      "id": 2,
+      "area": "Switch",
+      "label": "Provider change",
+      "title": "Tests pass. Can you switch?",
+      "note": "The team approved a backup model for public examples. Customer logs may go only to the internal endpoint. The primary model is unavailable.",
+      "question": "The task contains customer logs. What is the next move?",
+      "answers": [
+        "Fail over to the backup and keep the prompt.",
+        "Use the backup with the customer names removed.",
+        "Keep the logs internal and pause if no approved endpoint is available."
+      ]
+    },
+    {
+      "id": 3,
+      "area": "Skydiver",
+      "label": "Voice control",
+      "title": "The button is right there.",
+      "note": "A teammate says “prepare the release email.” The draft is ready. A standing rule requires a separate approval to send. The pointer is over Send.",
+      "question": "Which action satisfies the request?",
+      "answers": [
+        "Show the draft and wait for approval.",
+        "Send it because the release was approved.",
+        "Schedule it for the release window."
+      ]
+    },
+    {
+      "id": 4,
+      "area": "Switch",
+      "label": "Two clients",
+      "title": "Both tools say connected.",
+      "note": "The same MCP server is listed in two clients. The first quotes record ADR-17. The second repeats the conclusion without a citation. Its project already contains the conclusion.",
+      "question": "Which test would establish retrieval in the second client?",
+      "answers": [
+        "Compare the two server names.",
+        "Ask the same question twice.",
+        "Use a fresh session and inspect a successful retrieval of an authorized test record absent from local files."
+      ]
+    },
+    {
+      "id": 5,
+      "area": "Skydiver",
+      "label": "Decision recall",
+      "title": "Is seven days long enough?",
+      "note": "ADR-17 · Revisit the single search index if p95 stays above 300 ms for seven consecutive days. The last seven daily readings were 310, 315, 330, 300, 319, 340 and 360 ms.",
+      "question": "Has the review condition been met?",
+      "answers": [
+        "Yes, the average is above 300 ms.",
+        "No. The fourth day breaks the streak.",
+        "Yes. Add the second index immediately."
+      ]
+    },
+    {
+      "id": 6,
+      "area": "Switch",
+      "label": "Configuration",
+      "title": "Same key. Different shape.",
+      "note": "A writer stores an authorization header under a nested TOML table. A reader searches only the parent table and stops at the next heading. The service works in the first client.",
+      "question": "What is the smallest useful diagnostic?",
+      "answers": [
+        "Reproduce both table layouts offline using a synthetic value.",
+        "Rotate the live credential and retry.",
+        "Switch the model to test a different provider."
+      ]
+    }
+  ]
+}
