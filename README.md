@@ -1,6 +1,6 @@
 # Tarfase
 
-**Can your coding agent catch a rule you missed?** [Play Lost in Handoff](https://lost-in-handoff.rustictulip16.chatgpt.site/?utm_source=github&utm_medium=referral&utm_campaign=decisions_7m&utm_content=profile_game). Six short cases, a score you can share and a side-by-side comparison. No install or sign-in.
+**Can your coding agent catch a rule you missed?** [Play Lost in Handoff](https://lost-in-handoff.rustictulip16.chatgpt.site/?utm_source=github&utm_medium=referral&utm_campaign=decisions_7m&utm_content=profile_game). Six short cases, a score you can share and a side-by-side comparison. No install or sign-in. [Watch the 29-second example](proof/#watch-a-round).
 
 One case came from a real bug. Switch wrote a valid setting that Skydiver missed. [See the offline reproduction and proposed fix](proof/Handoff-proof.md), [get the cases for your agent](proof/) or [discuss a case](https://github.com/MyTarfase/MyTarfase/issues/1).
 
